@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Bezorgen oliebollen</title>
+<style>
+:root{--ink:#1d2a30;--zacht:#5a6a72;--lijn:#d5dde1;--groen:#1c7a45;--rood:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f4;color:var(--ink);font:17px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1;background:#263238;color:#fff;padding:12px 16px}
+h1{font-size:19px;margin:0}
+#stand{font-size:15px;color:#d3dde2}
+main{max-width:620px;margin:0 auto;padding:12px 12px 48px}
+h2{font-size:16px;margin:24px 4px 8px;color:var(--zacht)}
+article{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:14px;margin-bottom:12px}
+article.klaar{background:#f6f9f7}
+.adres{font-size:21px;font-weight:700;overflow-wrap:anywhere}
+.wie{color:var(--zacht);overflow-wrap:anywhere}
+ul{list-style:none;margin:10px 0;padding:10px 0;border:solid var(--lijn);border-width:1px 0}
+li b{display:inline-block;min-width:1.6em;font-size:19px}
+.geld{font-weight:700;margin:0 0 10px}
+.geld.open{color:var(--rood)}.geld.ok{color:var(--groen)}
+.letop{background:#fff4d6;border-radius:6px;padding:8px 10px;margin:0 0 10px}
+.links{display:flex;gap:18px;margin-bottom:6px}
+.links a{color:#0b57a4;padding:8px 0}
+label{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600;cursor:pointer}
+input{width:28px;height:28px;accent-color:var(--groen);flex:none}
+#fout{display:none;background:var(--rood);color:#fff;border-radius:8px;padding:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div></header>
+<main><div id="fout" role="alert"></div><div id="lijst"></div></main>
+<script>
+// De sleutel naar de gegevens staat alleen in de link, achter het #-teken.
+const sleutel = location.hash.slice(1);
+const geldig = /^[\w-]{40,120}$/.test(sleutel);
+const adres = 'https://script.google.com/macros/s/' + sleutel + '/exec';
+// Zonder Google-inlog ophalen, anders gaat het mis bij meerdere Google-accounts.
+async function api(opdracht) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 30000);
+  try {
+    const a = await fetch(opdracht ? adres : adres + '?a=lijst&t=' + Date.now(), {
+      method: opdracht ? 'POST' : 'GET', body: opdracht ? JSON.stringify(opdracht) : undefined,
+      credentials: 'omit', signal: stop.signal });
+    const d = await a.json();
+    if (d.fout) throw new Error(d.fout);
+    return d.ok;
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'Het duurde te lang' : e instanceof TypeError ? 'Geen verbinding' : e.message);
+  } finally { clearTimeout(t); }
+}
+let rijen = [], bezig = 0, versie = 0;
+const wens = {};
+const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
+const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
+function fout(m) { const f = document.getElementById('fout'); f.textContent = m || ''; f.style.display = m ? 'block' : 'none'; }
+function vak(tekst, aan, uit, doe) {
+  const l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = aan; i.disabled = uit;
+  i.onchange = () => doe(i.checked); l.append(i, el('span', '', tekst)); return l;
+}
+function kaart(r) {
+  const a = el('article', r.bezorgd ? 'klaar' : '');
+  a.append(el('div', 'adres', r.straat), el('div', 'wie', r.plaats), el('div', 'wie', r.naam + ' · ' + r.nr));
+  const ul = el('ul');
+  [['oliebollen', 'zak oliebollen', 'zakken oliebollen'], ['krentenbollen', 'zak krentenbollen', 'zakken krentenbollen'],
+   ['beignets', 'appelbeignet', 'appelbeignets'], ['pinneke', 'pinneke', 'pinneke']].forEach(([k, een, meer]) => {
+    if (!r[k]) return; const li = el('li'); li.append(el('b', '', r[k]), ' ' + (r[k] === 1 ? een : meer)); ul.append(li);
+  });
+  a.append(ul);
+  if (r.letop) a.append(el('p', 'letop', r.letop));
+  a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Betaald' : 'Nog ontvangen: ' + euro(r.bedrag)));
+  const links = el('div', 'links');
+  const k = el('a', '', 'Route'); k.target = '_blank'; k.rel = 'noreferrer'; k.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(r.straat + ', ' + r.plaats + ', Nederland'); links.append(k);
+  if (r.telefoon) {
+    const m = r.telefoon.replace(/[^\d+(]/g, '').split('(')[0];
+    const t = el('a', '', r.telefoon.replace(/^=/, '')); t.href = 'tel:' + (/^6\d{8}$/.test(m) ? '0' + m : m); links.append(t);
+  }
+  a.append(links);
+  a.append(vak('Bezorgd', r.bezorgd, false, v => zet(r.nr, 'bezorgd', v)));
+  if (!r.betaald || r.terug) a.append(vak('Geld ontvangen (' + euro(r.bedrag) + ')', r.betaald, false, v => zet(r.nr, 'betaald', v)));
+  return a;
+}
+function teken() {
+  const open = rijen.filter(r => !r.bezorgd), klaar = rijen.filter(r => r.bezorgd);
+  const d = document.getElementById('lijst'); d.replaceChildren();
+  if (!rijen.length) d.append(el('p', '', 'Er staan nog geen bezorgingen in de lijst.'));
+  open.forEach(r => d.append(kaart(r)));
+  if (klaar.length) { d.append(el('h2', '', 'Bezorgd (' + klaar.length + ')')); klaar.forEach(r => d.append(kaart(r))); }
+  document.getElementById('stand').textContent = klaar.length + ' van ' + rijen.length + ' bezorgd';
+}
+function stuur(nr, veld, v) {
+  bezig++; versie++;
+  api({ a: veld, nr, aan: v }).then(() => { bezig--; fout(''); }, e => {
+    bezig--; delete wens[nr + veld];
+    fout('Niet opgeslagen: ' + nr + '. Controleer je internet en vink opnieuw aan. (' + e.message + ')'); laad();
+  });
+}
+function zet(nr, veld, v) {
+  const r = rijen.find(x => x.nr === nr); r[veld] = v; if (veld === 'betaald') r.terug = v;
+  wens[nr + veld] = { nr, veld, v, tot: Date.now() + 60000 };
+  teken(); stuur(nr, veld, v);
+}
+let ladenMislukt = false;
+function laadfout(aan, m) {
+  if (aan) fout('Lijst laden lukt niet. ' + m); else if (ladenMislukt) fout('');
+  ladenMislukt = aan;
+}
+function laad() {
+  if (bezig) return;
+  const mijn = versie;
+  api().then(l => {
+    if (mijn !== versie) return;
+    // Viel het vinkje net samen met het verversen van de lijst, stuur het dan nog eens.
+    Object.keys(wens).forEach(k => {
+      const w = wens[k], r = l.find(x => x.nr === w.nr);
+      if (Date.now() > w.tot) { delete wens[k]; return; }
+      if (r && r[w.veld] !== w.v) { r[w.veld] = w.v; if (w.veld === 'betaald') r.terug = w.v; stuur(w.nr, w.veld, w.v); }
+    });
+    if (!l.length && rijen.length) return; // lijst wordt net ververst
+    rijen = l; teken(); laadfout(false);
+  }).catch(e => laadfout(true, e.message));
+}
+if (geldig) {
+  laad();
+  setInterval(() => { if (!document.hidden) laad(); }, 20000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) laad(); });
+} else {
+  document.getElementById('stand').textContent = 'Deze link is niet compleet. Vraag de organisator om de juiste link.';
+}
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
