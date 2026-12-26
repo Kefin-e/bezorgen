@@ -100,6 +100,14 @@ dialog button{width:100%;min-height:58px;margin-top:10px;font-size:19px}
 // De sleutel staat alleen in de link, achter het #-teken.
 const sleutel = location.hash.slice(1);
 const adres = 'https://script.google.com/macros/s/' + sleutel + '/exec';
+// Vingerafdruk van de enige goede sleutel: via een nagemaakte link gaat er nooit een code of pas weg.
+const AFDRUK = 'f91dd1462859f6512df068906e3770d0cb64e7dd8c69887b8373f4d7a40c59bd';
+const echt = (async () => { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sleutel)))].map(b => b.toString(16).padStart(2, '0')).join('') === AFDRUK; } catch (e) { return false; } })();
+// Een dubbele tik raakt anders de volgende knop, omdat de lijst of het venster verspringt.
+let tikTot = 0;
+const rust = () => { tikTot = Date.now() + 600; };
+document.addEventListener('click', e => { if (Date.now() < tikTot) { e.preventDefault(); e.stopPropagation(); } }, true);
+const FOUTELINK = 'Deze link klopt niet. Vul hier geen code in en vraag de organisator om de juiste link.';
 const id = x => document.getElementById(x);
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
 const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
@@ -111,6 +119,7 @@ try { pas = localStorage.getItem('vpas') || ''; naam = localStorage.getItem('vna
 
 // Zonder Google-inlog ophalen, anders gaat het mis bij meerdere Google-accounts.
 async function api(opdracht) {
+  if (!await echt) { const f = new Error(FOUTELINK); f.soort = 'link'; throw f; }
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45000);
   try {
     const a = await fetch(adres, { method: 'POST', body: JSON.stringify({ ...opdracht, pas }), credentials: 'omit', signal: stop.signal });
@@ -137,6 +146,8 @@ function wissel() {
   }));
 }
 function bewaar(p, n) {
+  // Afmelden geldt voor alle pagina's waar met dezelfde code is ingelogd.
+  if (!p && pas) try { ['', 'v', 'b'].forEach(k => { if (localStorage.getItem(k + 'pas') === pas) { localStorage.removeItem(k + 'pas'); localStorage.removeItem(k + 'naam'); } }); } catch (e) {}
   pas = p; naam = n;
   try { if (p) { localStorage.setItem('vpas', p); localStorage.setItem('vnaam', n); } else { localStorage.removeItem('vpas'); localStorage.removeItem('vnaam'); } } catch (e) {} wissel();
 }
@@ -228,27 +239,32 @@ function verkoopLos(met) {
   const s = losSom(); if (!losId) losId = nieuwId();
   const opdracht = { a: 'los', id: losId, n: [...mand], bedrag: s, met };
   open_('Losse verkoop', mand.map((n, i) => n ? n + '× ' + LOS[i][0].toLowerCase() : '').filter(Boolean).join(', '), euro(s),
-    [[met === 'Pin' ? 'Gepind' : 'Contant ontvangen', () => doe(opdracht, () => { mand = [0, 0, 0, 0]; losId = ''; }, 'Losse verkoop')]]);
+    [[met === 'Pin' ? 'Gepind' : 'Contant ontvangen', () => doe(opdracht, () => { mand = [0, 0, 0, 0]; losId = ''; }, 'Losse verkoop', () => winkel.los.some(l => l.id === opdracht.id))]]);
 }
 function open_(titel, wat, bedrag, knoppen, extra) {
   id('wie').textContent = titel; id('wat').textContent = wat; id('bedrag').textContent = bedrag;
   id('keuzes').replaceChildren(...(extra ? [extra] : []), ...knoppen.map(([t, f]) => { const b = el('button', '', t); b.type = 'button'; b.onclick = f; return b; }),
     (() => { const b = el('button', 'stil', 'Annuleren'); b.type = 'button'; b.onclick = () => id('vraag').close(); return b; })());
-  id('vraag').showModal();
+  rust(); id('vraag').showModal();
 }
-async function doe(opdracht, gelukt, naamFout) {
+// toch(): stond het na het verversen al goed, dan was het ondanks de fout opgeslagen.
+async function doe(opdracht, gelukt, naamFout, toch) {
   if (bezig) return;
   bezig = true; versie++; id('keuzes').querySelectorAll('button').forEach(b => { b.disabled = true; }); id('wat').textContent = 'Opslaan…';
-  let m = '';
+  let m = '', onzeker = false;
   try { await api(opdracht); gelukt(); }
   catch (e) {
     if (e.soort === 'code') { bezig = false; return vraagCode(e.message); }
-    m = naamFout + ': ' + (e.soort ? e.message : 'niet opgeslagen. ' + e.message + ' Probeer het opnieuw.');
+    onzeker = !e.soort; if (e.soort === 'bestaat') losId = '';
+    m = naamFout + ': ' + (e.soort ? e.message : 'waarschijnlijk niet opgeslagen. ' + e.message + ' Controleer eerst de lijst voor je het opnieuw invoert.');
   }
-  bezig = false; id('vraag').close(); teken(); tekenLos(); await laad(); if (m) fout(m);
+  bezig = false; id('vraag').close(); rust(); teken(); tekenLos();
+  const gezien = await laad();
+  if (onzeker && gezien && toch && toch()) { gelukt(); teken(); tekenLos(); m = ''; }
+  if (m) fout(m);
 }
 function vraag(r, aan) {
-  const stuur = met => doe({ a: 'opgehaald', nr: r.nr, aan, met }, () => { r.op = aan; if (aan) id('zoek').value = ''; }, heet(r));
+  const stuur = met => doe({ a: 'opgehaald', nr: r.nr, aan, met }, () => { r.op = aan; if (aan) id('zoek').value = ''; }, heet(r), () => rijen.some(x => x.nr === r.nr && x.op === aan));
   const knoppen = !aan ? [['Ja, ongedaan maken', () => stuur('')]] : r.betaald ? [['Meegegeven', () => stuur('')]] : [['Contant ontvangen', () => stuur('Contant')], ['Gepind', () => stuur('Pin')]];
   open_(heet(r), r.nr + (aan ? '' : ' · weer op "niet opgehaald" zetten?'), !aan ? '' : r.betaald ? 'Al betaald' : euro(r.bedrag), knoppen, aan ? producten(r) : null);
 }
@@ -260,6 +276,7 @@ async function laad() {
     if (metPas !== pas || mijn !== versie) return;
     rijen = l.rijen; winkel = l; id('werk').style.display = 'block'; teken(); tekenLos(); fout('');
     id('stand').textContent = naam + ' · bijgewerkt om ' + new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    return true;
   } catch (e) {
     if (metPas !== pas) return;
     if (e.soort === 'code') return vraagCode(e.message);
@@ -286,6 +303,10 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   if (pas) begin(); else vraagCode();
 } else id('stand').textContent = 'Deze link is niet compleet. Vraag de organisator om de juiste link.';
 addEventListener('hashchange', () => location.reload());
+// Na afmelden mag de terugknop of een ander tabblad de gegevens niet meer tonen.
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+addEventListener('storage', e => { if (e.key === 'vpas' && (e.newValue || '') !== pas) location.reload(); });
+echt.then(ok => { if (!ok) { document.querySelector('main').style.display = 'none'; const p = document.createElement('p'); p.textContent = FOUTELINK; p.style.cssText = 'padding:20px;font-weight:700'; document.body.append(p); } });
 wissel();
 </script>
 </body>
