@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Afhalen oliebollen</title>
+<style>
+:root{--ink:#1d2a30;--zacht:#5a6a72;--lijn:#d5dde1;--groen:#1c7a45;--rood:#b3261e;--blauw:#0b57a4}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#eef2f4;color:var(--ink);font:17px/1.4 system-ui,sans-serif}
+header{background:#263238;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:19px;margin:0}
+#stand{font-size:15px;color:#d3dde2}
+main{max-width:1100px;margin:0 auto;padding:12px 12px 48px}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;border-radius:8px;background:var(--groen);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blauw);outline-offset:2px}
+#ververs{background:#455a64;display:none}
+#fout{display:none;background:var(--rood);color:#fff;border-radius:8px;padding:12px;margin-bottom:12px}
+#login{display:none;max-width:420px;margin:24px auto;background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:18px}
+label{display:block;font-weight:600;margin-bottom:8px}
+input{width:100%;height:52px;font:inherit;font-size:20px;padding:0 14px;border:1px solid #8a9aa2;border-radius:8px;background:#fff;color:var(--ink)}
+#login button{width:100%;margin-top:12px}
+#werk{display:none}
+#tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.tegel{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:10px 14px}
+.tegel b{display:block;font-size:27px;line-height:1.15}
+.tegel span{color:var(--zacht);font-size:15px}
+#balk{position:sticky;top:0;z-index:1;background:#eef2f4;padding:8px 0}
+#tijden{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px}
+#tijden button{flex:none;min-height:44px;padding:0 14px;background:#fff;color:var(--ink);border:1px solid #8a9aa2}
+#tijden button[aria-pressed=true]{background:#263238;color:#fff;border-color:#263238}
+#lijst,#klaar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:10px}
+article{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:14px;display:flex;flex-direction:column}
+.naam{font-size:21px;font-weight:700;overflow-wrap:anywhere}
+.info{color:var(--zacht)}
+ul{list-style:none;margin:10px 0;padding:10px 0;border:solid var(--lijn);border-width:1px 0;flex:1}
+li b{display:inline-block;min-width:1.7em;font-size:20px}
+.geld{font-weight:700;margin:0 0 12px;font-size:19px}
+.open{color:var(--rood)}.ok{color:var(--groen)}
+article button{width:100%}
+.stil{background:#e4eaed;color:var(--ink)}
+summary{cursor:pointer;font-weight:600;color:var(--zacht);padding:14px 2px;margin-top:18px}
+#uit{background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0;margin-top:20px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(94vw,440px);color:var(--ink)}
+dialog::backdrop{background:rgba(20,30,35,.55)}
+dialog h2{margin:0;font-size:23px;overflow-wrap:anywhere}
+dialog p{margin:6px 0}
+dialog button{width:100%;min-height:58px;margin-top:10px;font-size:19px}
+#bedrag{font-size:30px;font-weight:700}
+</style>
+</head>
+<body>
+<header><div><h1>Afhalen oliebollen</h1><div id="stand">Laden…</div></div><button id="ververs" type="button">Ververs</button></header>
+<main>
+<div id="fout" role="alert"></div>
+<form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
+<div id="werk">
+<div id="tegels"></div>
+<div id="balk"><input id="zoek" type="search" aria-label="Zoek op naam of nummer" placeholder="Zoek op naam of nummer" autocomplete="off"><div id="tijden"></div></div>
+<div id="lijst"></div>
+<details id="klaarblok"><summary id="klaarkop">Opgehaald</summary><div id="klaar"></div></details>
+</div>
+<button id="uit" type="button" hidden>Afmelden op dit apparaat</button>
+</main>
+<dialog id="vraag" aria-labelledby="wie"><h2 id="wie"></h2><p id="wat"></p><p id="bedrag"></p><div id="keuzes"></div></dialog>
+<script>
+// De sleutel staat alleen in de link, achter het #-teken.
+const sleutel = location.hash.slice(1);
+const adres = 'https://script.google.com/macros/s/' + sleutel + '/exec';
+const id = x => document.getElementById(x);
+const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
+const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
+const GEEN = 'Geen tijd';
+let pas = '', naam = '', klok = 0, rijen = [], tijd = '', bezig = false, versie = 0;
+try { pas = localStorage.getItem('vpas') || ''; naam = localStorage.getItem('vnaam') || ''; } catch (e) {}
+
+// Zonder Google-inlog ophalen, anders gaat het mis bij meerdere Google-accounts.
+async function api(opdracht) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45000);
+  try {
+    const a = await fetch(adres, { method: 'POST', body: JSON.stringify({ ...opdracht, pas }), credentials: 'omit', signal: stop.signal });
+    const d = await a.json();
+    if (d.fout) { const f = new Error(d.fout); f.soort = d.soort; throw f; }
+    return d.ok;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Het duurde te lang.');
+    if (e instanceof TypeError || e instanceof SyntaxError) throw new Error('Geen verbinding.');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+function fout(m) { id('fout').textContent = m || ''; id('fout').style.display = m ? 'block' : 'none'; }
+function bewaar(p, n) {
+  pas = p; naam = n;
+  try { if (p) { localStorage.setItem('vpas', p); localStorage.setItem('vnaam', n); } else { localStorage.removeItem('vpas'); localStorage.removeItem('vnaam'); } } catch (e) {}
+}
+function toon(ingelogd) {
+  id('login').style.display = ingelogd ? 'none' : 'block';
+  id('werk').style.display = 'none';
+  id('ververs').style.display = ingelogd ? 'block' : 'none';
+  id('uit').hidden = !ingelogd;
+}
+function vraagCode(m) {
+  clearInterval(klok); bewaar('', ''); rijen = []; id('lijst').replaceChildren(); id('klaar').replaceChildren(); id('tegels').replaceChildren();
+  if (id('vraag').open) id('vraag').close();
+  toon(false); id('stand').textContent = 'Vul je code in'; fout(m || '');
+}
+function begin() {
+  toon(true); id('stand').textContent = 'Laden…'; laad();
+  clearInterval(klok); klok = setInterval(() => { if (!document.hidden) laad(); }, 60000);
+}
+function producten(r) {
+  const ul = el('ul');
+  [['oliebollen', 'zak oliebollen', 'zakken oliebollen'], ['krentenbollen', 'zak krentenbollen', 'zakken krentenbollen'],
+   ['beignets', 'appelbeignet', 'appelbeignets'], ['pinneke', 'pinneke', 'pinneke']].forEach(([k, een, meer]) => {
+    if (!r[k]) return; const li = el('li'); li.append(el('b', '', r[k]), ' ' + (r[k] === 1 ? een : meer)); ul.append(li);
+  });
+  return ul;
+}
+const heet = r => (r.voornaam + ' ' + r.achternaam).trim();
+function kaart(r) {
+  const a = el('article');
+  a.append(el('div', 'naam', heet(r)), el('div', 'info', (r.tijd || 'Geen tijd gekozen') + ' · ' + r.nr), producten(r));
+  if (r.op) {
+    a.append(el('p', 'geld ok', 'Opgehaald' + (r.om ? ' om ' + r.om : '')), el('p', 'info', [r.wie, r.met].filter(Boolean).join(' · ')));
+    const b = el('button', 'stil', 'Ongedaan maken'); b.type = 'button'; b.onclick = () => vraag(r, false); a.append(b);
+  } else {
+    a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Al betaald' : 'Te betalen: ' + euro(r.bedrag)));
+    const b = el('button', '', 'Ophalen'); b.type = 'button'; b.onclick = () => vraag(r, true); a.append(b);
+  }
+  return a;
+}
+function teken() {
+  const open = rijen.filter(r => !r.op), klaar = rijen.filter(r => r.op);
+  const som = k => open.reduce((s, r) => s + r[k], 0);
+  id('tegels').replaceChildren(...[
+    [open.length, 'nog op te halen'], [euro(open.filter(r => !r.betaald).reduce((s, r) => s + r.bedrag, 0)), 'nog te ontvangen'],
+    [som('oliebollen'), 'zakken oliebollen'], [som('krentenbollen'), 'zakken krentenbollen'], [som('beignets'), 'appelbeignets'], [som('pinneke'), 'pinneke']
+  ].map(([g, t]) => { const d = el('div', 'tegel'); d.append(el('b', '', g), el('span', '', t)); return d; }));
+  const tijden = [...new Set(open.map(r => r.tijd || GEEN))].sort((a, b) => (a === GEEN) - (b === GEEN) || a.localeCompare(b));
+  if (tijd && !tijden.includes(tijd)) tijd = '';
+  id('tijden').replaceChildren(...['', ...tijden].map(t => {
+    const n = t ? open.filter(r => (r.tijd || GEEN) === t).length : open.length;
+    const b = el('button', '', (t || 'Alles') + ' (' + n + ')'); b.type = 'button'; b.setAttribute('aria-pressed', t === tijd);
+    b.onclick = () => { tijd = t; teken(); }; return b;
+  }));
+  const z = id('zoek').value.trim().toLowerCase();
+  const past = r => !z || (heet(r) + ' ' + r.nr).toLowerCase().includes(z);
+  const sorteer = (a, b) => (a.tijd || 'z').localeCompare(b.tijd || 'z') || a.achternaam.localeCompare(b.achternaam, 'nl');
+  // Bij zoeken altijd in alle tijden kijken.
+  const zie = open.filter(r => past(r) && (z || !tijd || (r.tijd || GEEN) === tijd)).sort(sorteer), zieKlaar = klaar.filter(past).sort((a, b) => b.om.localeCompare(a.om));
+  id('lijst').replaceChildren(...zie.map(kaart));
+  if (!zie.length) id('lijst').append(el('p', '', z ? (zieKlaar.length ? 'Al opgehaald, zie hieronder.' : 'Niets gevonden. Staat de bestelling bij bezorgen?') : 'Alles is opgehaald.'));
+  id('klaar').replaceChildren(...zieKlaar.map(kaart));
+  id('klaarkop').textContent = 'Opgehaald (' + klaar.length + ')';
+  if (z && zieKlaar.length) id('klaarblok').open = true;
+}
+function vraag(r, aan) {
+  const d = id('vraag');
+  id('wie').textContent = heet(r); id('wat').textContent = r.nr + (aan ? '' : ' · weer op "niet opgehaald" zetten?');
+  id('bedrag').textContent = !aan ? '' : r.betaald ? 'Al betaald' : euro(r.bedrag);
+  const knoppen = !aan ? [['Ja, ongedaan maken', '']] : r.betaald ? [['Meegegeven', '']] : [['Contant ontvangen', 'Contant'], ['Gepind', 'Pin']];
+  id('keuzes').replaceChildren(...knoppen.map(([t, met]) => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => stuur(r, aan, met); return b; }),
+    (() => { const b = el('button', 'stil', 'Annuleren'); b.type = 'button'; b.onclick = () => d.close(); return b; })());
+  if (aan) id('keuzes').prepend(producten(r));
+  d.showModal();
+}
+async function stuur(r, aan, met) {
+  if (bezig) return;
+  bezig = true; versie++; id('keuzes').querySelectorAll('button').forEach(b => { b.disabled = true; }); id('wat').textContent = 'Opslaan…';
+  let m = '';
+  try { await api({ a: 'opgehaald', nr: r.nr, aan, met }); r.op = aan; if (aan) { id('zoek').value = ''; } }
+  catch (e) {
+    if (e.soort === 'code') { bezig = false; return vraagCode(e.message); }
+    m = heet(r) + ': ' + (e.soort ? e.message : 'niet opgeslagen. ' + e.message + ' Probeer het opnieuw.');
+  }
+  bezig = false; id('vraag').close(); teken(); await laad(); if (m) fout(m);
+}
+async function laad() {
+  if (bezig || !pas) return;
+  const metPas = pas, mijn = versie;
+  try {
+    const l = await api({ a: 'afhaallijst' });
+    if (metPas !== pas || mijn !== versie) return;
+    rijen = l; id('werk').style.display = 'block'; teken(); fout('');
+    id('stand').textContent = naam + ' · bijgewerkt om ' + new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) {
+    if (metPas !== pas) return;
+    if (e.soort === 'code') return vraagCode(e.message);
+    if (e.soort === 'dicht') { id('werk').style.display = 'none'; rijen = []; id('stand').textContent = naam; return fout(e.message); }
+    fout('Lijst verversen lukt niet. ' + e.message + ' De lijst hieronder kan verouderd zijn.');
+  }
+}
+if (/^[\w-]{40,120}$/.test(sleutel)) {
+  id('login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const knop = id('login').querySelector('button'); knop.disabled = true; knop.textContent = 'Even wachten…'; fout('');
+    try { const d = await api({ a: 'login', voor: 'verkoop', code: id('code').value }); bewaar(d.pas, d.naam); id('code').value = ''; begin(); }
+    catch (f) { fout(f.message); }
+    knop.disabled = false; knop.textContent = 'Verder';
+  });
+  id('zoek').addEventListener('input', teken);
+  id('ververs').onclick = async () => { id('ververs').disabled = true; await laad(); id('ververs').disabled = false; };
+  id('uit').onclick = () => vraagCode();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) laad(); });
+  if (pas) begin(); else vraagCode();
+} else id('stand').textContent = 'Deze link is niet compleet. Vraag de organisator om de juiste link.';
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
