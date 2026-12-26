@@ -57,10 +57,31 @@ td.l{text-align:left}
 .link a span{display:inline-block;text-decoration:none;color:var(--zacht);font-size:15px;font-weight:400}
 .link button{flex:none;min-height:44px;padding:0 14px}
 .naast>*+*{margin-top:14px}
+textarea{width:100%;min-height:84px;font:inherit;font-size:18px;padding:10px 12px;border:1px solid #8a9aa2;border-radius:8px;color:var(--ink);resize:vertical}
+textarea:focus-visible{outline:3px solid var(--blauw);outline-offset:2px}
+.knoppen{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.knoppen button{min-height:46px;padding:0 14px;font-size:16px}
+.kost{border-bottom:1px solid var(--lijn);padding:14px 0;overflow-wrap:anywhere}
+.kost .kop{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.kost .kop span{white-space:nowrap}
+.kost p{margin:2px 0 0}
+.notitie{white-space:pre-line}
+.nietklaar{background:#fdecea;border-radius:8px;padding:10px 12px;margin-top:10px}
+.nietklaar button{margin-top:8px}
+#nieuwbon figure{margin:0;display:flex;align-items:center;gap:12px;padding:8px 0;overflow-wrap:anywhere}
+#nieuwbon img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--lijn)}
+#nieuwbon figcaption{flex:1;min-width:0}
+dialog{border:0;border-radius:14px;padding:18px;width:min(94vw,640px);max-height:92vh;color:var(--ink)}
+dialog::backdrop{background:rgba(20,30,35,.6)}
+dialog h2{margin-bottom:10px;overflow-wrap:anywhere}
+dialog img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--lijn)}
+dialog a{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:8px;background:var(--blauw);color:#fff;font-weight:600;text-decoration:none}
+#bijlagen{display:none}
 td button{min-height:40px;padding:0 12px}
 #uit{background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0;margin-top:20px}
 @media(max-width:560px){section{padding:14px}th,td{padding:7px 5px;font-size:15px}th{font-size:14px}}
 @media print{
+#bijlagen{display:block}#bijlagen figure{margin:0;break-before:page}#bijlagen figcaption{font-weight:700;margin-bottom:10px}#bijlagen img{max-width:100%;max-height:235mm}dialog{display:none!important}
 body{background:#fff;font-size:11pt}header,nav,#fout,#goed,#uit,.nietdruk{display:none!important}
 main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
 .naast{display:flex;gap:28px;break-inside:avoid}.naast>*{flex:1}.naast>*+*{margin-top:0}.groot{margin:8px 0}.groot div{border:1px solid #999;background:#fff;padding:7px 10px}.groot b{font-size:16pt}h3{margin:13px 0 2px}p{margin:0 0 6px}table{font-size:10pt}th,td{padding:3px 6px}th{font-size:9pt}tr,.groot{break-inside:avoid}h3{break-after:avoid}
@@ -81,13 +102,15 @@ main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
 <form id="login" hidden><label for="code">Beheerderscode</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
 <div id="werk" hidden>
 <nav id="menu"></nav>
-<section id="t-overzicht"><h2>Afrekening oliebollenactie 2026</h2><p class="zacht" id="gemaakt"></p><div id="rapport"></div>
-<button type="button" id="druk" class="nietdruk" style="width:100%;margin-top:22px">Uitdraaien of opslaan als PDF</button></section>
+<section id="t-overzicht"><h2>Afrekening oliebollenactie 2026</h2><p class="zacht" id="gemaakt"></p><div id="rapport"></div><label class="vink nietdruk" id="bonvink" style="margin-top:22px" hidden><input type="checkbox" id="metbon" checked> Foto's van bonnetjes meeprinten</label>
+<button type="button" id="druk" class="nietdruk" style="width:100%;margin-top:22px">Uitdraaien of opslaan als PDF</button><div id="bijlagen"></div></section>
 <section id="t-kas" hidden><h2>Kas</h2><p class="zacht">Vul vóór de start in hoeveel wisselgeld er in de kas zit. Tel aan het einde al het contante geld, ook dat van de bezorgers.</p>
 <form id="fKas"><label for="kStart">Startbedrag contant (€)</label><input id="kStart" inputmode="decimal" autocomplete="off"><label for="kEind">Geteld aan het einde (€)</label><input id="kEind" inputmode="decimal" autocomplete="off"><label for="kPin">Pin volgens Rabo (€)</label><input id="kPin" inputmode="decimal" autocomplete="off" aria-describedby="kPinUitleg"><p class="zacht" id="kPinUitleg" style="margin:6px 0 0">Alleen het totaal van de telefoon bij de oliebollen, zonder de bierverkoop. <a href="https://bankieren.rabobank.nl/smartpay/self-service/" target="_blank" rel="noopener noreferrer">Open het Rabo-dashboard</a></p><button>Opslaan</button></form><div id="kasstand"></div></section>
 <section id="t-kosten" hidden><h2>Kosten</h2><form id="fKosten"><label for="cWat">Waarvoor</label><input id="cWat" maxlength="120" placeholder="Bijvoorbeeld bakmeel" autocomplete="off" required>
 <div class="twee"><div><label for="cBedrag">Bedrag (€)</label><input id="cBedrag" inputmode="decimal" autocomplete="off" required></div><div><label for="cDatum">Datum</label><input id="cDatum" type="date" required></div></div>
-<label for="cUit">Betaald uit</label><select id="cUit"><option>Contant uit de kas</option><option>Bank</option><option>Voorgeschoten</option></select><button>Kosten toevoegen</button></form><div id="kostenlijst"></div></section>
+<label for="cUit">Betaald uit</label><select id="cUit"><option>Contant uit de kas</option><option>Bank</option><option>Voorgeschoten</option></select><label for="cNotitie">Notitie (mag leeg)</label><textarea id="cNotitie" maxlength="500" placeholder="Bijvoorbeeld wie het heeft voorgeschoten"></textarea>
+<p style="font-weight:600;margin:14px 0 5px">Bonnetje (mag leeg)</p><div id="nieuwbon"></div><div class="knoppen" style="margin-top:0"><button type="button" class="stil" id="cFoto">Foto maken</button><button type="button" class="stil" id="cBestand">Bestand kiezen</button></div>
+<button>Kosten toevoegen</button></form><input type="file" id="bonFoto" accept="image/*" capture="environment" hidden><input type="file" id="bonBestand" accept="image/*,application/pdf" hidden><div id="kostenlijst"></div></section>
 <section id="t-papier" hidden><h2>Papieren bestelling</h2><p class="zacht">De bestelling krijgt een nummer LB-P en staat daarna op de afhaal- of bezorglijst. Er gaat geen mail uit.</p>
 <form id="fPapier"><label for="pLev">Levering</label><select id="pLev"><option>Afhalen</option><option>Bezorgen</option></select>
 <div class="twee"><div><label for="pVoor">Voornaam</label><input id="pVoor" maxlength="60" autocomplete="off"></div><div><label for="pAchter">Achternaam</label><input id="pAchter" maxlength="60" autocomplete="off" required></div></div>
@@ -102,6 +125,7 @@ main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
 <p class="zacht" id="gAantal" style="margin:14px 0 0"></p><div id="loglijst"></div></section>
 <section id="t-links" hidden><h2>Links</h2><p class="zacht">Aanvullen of wijzigen kan in de spreadsheet, tabblad Links.</p><div id="linklijst"></div></section>
 </div>
+<dialog id="venster" aria-labelledby="vKop"><h2 id="vKop"></h2><div id="vInhoud"></div><div class="knoppen" id="vKnoppen"></div></dialog>
 <button id="uit" type="button" hidden>Afmelden op dit apparaat</button>
 </main>
 <script>
@@ -150,7 +174,7 @@ function wissel() {
 }
 function bewaar(p, n) { if (!p && pas) try { ['', 'v', 'b'].forEach(k => { if (localStorage.getItem(k + 'pas') === pas) { localStorage.removeItem(k + 'pas'); localStorage.removeItem(k + 'naam'); } }); } catch (e) {} pas = p; naam = n; try { if (p) { localStorage.setItem('bpas', p); localStorage.setItem('bnaam', n); } else { localStorage.removeItem('bpas'); localStorage.removeItem('bnaam'); } } catch (e) {} wissel(); }
 function toon(aan) { id('login').hidden = aan; id('werk').hidden = !aan || !o; id('ververs').hidden = id('uit').hidden = !aan; }
-function vraagCode(m) { bewaar('', ''); o = logboek = null; ['fKas', 'fVoorraad'].forEach(f => { delete id(f).dataset.vuil; }); toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
+function vraagCode(m) { bewaar('', ''); o = logboek = null; nieuweBonnen = []; [wachtBon, bonOpslag].forEach(x => Object.keys(x).forEach(k => delete x[k])); tekenNieuw(); if (id('venster').open) id('venster').close(); ['kostenlijst', 'bijlagen'].forEach(x => id(x).replaceChildren()); ['fKas', 'fVoorraad'].forEach(f => { delete id(f).dataset.vuil; }); toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
 // 1.234,56 en 1234.56 worden allebei goed gelezen; leeg blijft leeg.
 function getal(t) {
   t = String(t).trim().replace(/[€\s]/g, ''); if (!t) return '';
@@ -190,21 +214,117 @@ function teken() {
   if (verschil) R.append(el('p', 'zacht', 'Verschil met het ontvangen bedrag: ' + euro(verschil) + ', doordat prijzen tussentijds zijn gewijzigd.'));
   R.append(el('h3', '', 'Binnengekomen'), tabel(['', 'Aantal', 'Bedrag'], [['Bestellingen', o.betaald, euro(o.omzetBesteld)], ['Losse verkoop', o.losAantal, euro(o.omzetLos)]], ['Totaal', o.betaald + o.losAantal, euro(o.binnen)]));
   R.append(tabel(['Ontvangen door', 'Contant', 'Pin', 'Bank'], o.personen.map(p => [p.naam, euro(p.Contant), euro(p.Pin), euro(p.Bank)]), ['Totaal', euro(o.geld.Contant), euro(o.geld.Pin), euro(o.geld.Bank)]));
-  R.append(el('h3', '', 'Kosten'), o.kosten.length ? tabel(['Omschrijving', 'Datum', 'Betaald uit', 'Bedrag'], o.kosten.map(k => [k.wat, datumNl(k.datum), k.uit, euro(k.bedrag)]), ['Totaal', '', '', euro(o.kostenTotaal)]) : el('p', 'zacht', 'Nog geen kosten ingevuld.'));
+  R.append(el('h3', '', 'Kosten'), o.kosten.length ? tabel(['Omschrijving', 'Datum', 'Betaald uit', 'Bedrag'], o.kosten.map((k, i) => [kostCel(k, i), datumNl(k.datum), k.uit, euro(k.bedrag)]), ['Totaal', '', '', euro(o.kostenTotaal)]) : el('p', 'zacht', 'Nog geen kosten ingevuld.'));
   R.append(el('h3', '', 'Kas'), kasTabel());
   if (!id('fKas').dataset.vuil) [['kStart', o.start], ['kEind', o.geteld], ['kPin', o.pinRabo]].forEach(([v, w]) => { id(v).value = id(v).dataset.was = invoer(w); });
   id('kasstand').replaceChildren(el('h3', '', 'Stand nu'), kasTabel());
-  id('kostenlijst').replaceChildren(...(o.kosten.length ? [el('h3', '', 'Ingevoerd'), tabel(['Omschrijving', 'Betaald uit', 'Bedrag', ''], o.kosten.map(k => {
-    const b = el('button', 'stil', 'Weg'); b.type = 'button'; b.setAttribute('aria-label', k.wat + ' verwijderen');
-    b.onclick = () => { if (b.dataset.zeker) sla({ a: 'kostenweg', id: k.id }, 'Kosten verwijderd.'); else { rust(); b.dataset.zeker = 1; b.textContent = 'Zeker?'; } };
-    return [k.wat, k.uit, euro(k.bedrag), b];
-  }), ['Totaal', '', euro(o.kostenTotaal), ''])] : []));
+  tekenKosten();
   if (!id('fVoorraad').dataset.vuil) id('vRijen').replaceChildren(...P.map((p, i) => {
     const tr = el('tr'), veld = (k, w, l) => { const n = el('input'); n.id = k + i; n.inputMode = 'decimal'; n.autocomplete = 'off'; n.value = n.dataset.was = invoer(w); n.setAttribute('aria-label', l + ' ' + p.naam); n.style.minWidth = '74px'; const td = el('td'); td.append(n); return td; };
     const vrij = p.voorraad === null ? null : p.voorraad - p.besteld - p.los;
     tr.append(el('td', '', p.naam), veld('vA', p.voorraad, 'Gebakken'), veld('vP', p.prijs, 'Prijs'), el('td', vrij < 0 ? 'rood' : '', vrij === null ? '–' : vrij)); return tr;
   }));
   papierSom();
+}
+// ---- notities en bonnetjes ----
+const bonnen = k => k.bonnen || [];
+const bonTekst = n => n + (n === 1 ? ' bonnetje' : ' bonnetjes');
+function kostCel(k, i) {
+  const d = el('div', '', bonnen(k).length ? (i + 1) + '. ' + k.wat : k.wat);
+  if (k.notitie) d.append(el('div', 'zacht notitie', k.notitie));
+  if (bonnen(k).length) d.append(el('div', 'zacht', bonTekst(bonnen(k).length)));
+  return d;
+}
+let bonVoor = '', nieuweBonnen = [];
+const wachtBon = {}, bonOpslag = {}; // nog niet verstuurd per kostenpost | al opgehaald
+function kiesBon(kosten, foto) { bonVoor = kosten; const i = id(foto ? 'bonFoto' : 'bonBestand'); i.value = ''; i.click(); }
+const leesUrl = b => new Promise((goed, mis) => { const f = new FileReader(); f.onload = () => goed(f.result); f.onerror = mis; f.readAsDataURL(b); });
+// Een foto wordt verkleind tot 1 megapixel: leesbaar, snel te versturen en zonder locatiegegevens.
+async function maakBon(bestand) {
+  if (bestand.type === 'application/pdf' || /\.pdf$/i.test(bestand.name)) {
+    if (bestand.size > 2000000) throw new Error('Deze PDF is te groot (hooguit 2 MB). Maak er een foto van.');
+    return { id: nieuwId(), soort: 'pdf', data: (await leesUrl(bestand)).split(',')[1] };
+  }
+  const url = URL.createObjectURL(bestand), i = new Image();
+  try { i.src = url; await i.decode(); } catch (e) { URL.revokeObjectURL(url); throw new Error('Dit bestand kan ik niet lezen. Kies een foto of PDF, of gebruik Foto maken.'); }
+  const f = Math.min(1, Math.sqrt(980000 / (i.naturalWidth * i.naturalHeight))), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.floor(i.naturalWidth * f)); c.height = Math.max(1, Math.floor(i.naturalHeight * f));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  return { id: nieuwId(), soort: 'foto', data: c.toDataURL('image/jpeg', 0.82).split(',')[1] };
+}
+async function bonGekozen(e) {
+  const b = e.target.files[0]; if (!b) return;
+  const voor = bonVoor; let bon;
+  try { bon = await maakBon(b); } catch (f) { return meld('fout', f.message); }
+  if (!voor) { nieuweBonnen.push(bon); return tekenNieuw(); }
+  (wachtBon[voor] = wachtBon[voor] || []).push(bon); tekenKosten(); verstuurBonnen(voor);
+}
+function tekenNieuw() {
+  id('nieuwbon').replaceChildren(...nieuweBonnen.map((b, i) => {
+    const f = el('figure'), w = el('button', 'stil', 'Weg'); w.type = 'button'; w.onclick = () => { nieuweBonnen.splice(i, 1); tekenNieuw(); };
+    if (b.soort === 'foto') { const p = el('img'); p.alt = ''; p.src = 'data:image/jpeg;base64,' + b.data; f.append(p); }
+    f.append(el('figcaption', '', b.soort === 'foto' ? 'Foto ' + (i + 1) : 'PDF ' + (i + 1)), w); return f;
+  }));
+}
+// Wat niet lukt blijft bij de kostenpost staan met een knop om het opnieuw te sturen.
+const bonBezig = {};
+async function verstuurBonnen(kosten) {
+  if (bonBezig[kosten]) return;
+  bonBezig[kosten] = true; tekenKosten(); let mis = '';
+  while ((wachtBon[kosten] || []).length) {
+    const b = wachtBon[kosten][0];
+    try { await api({ a: 'bon', id: b.id, kosten, data: b.data }); bonOpslag[b.id] = { soort: b.soort, data: b.data }; wachtBon[kosten].shift(); }
+    catch (e) { if (e.soort === 'code') { delete bonBezig[kosten]; return vraagCode(e.message); } mis = e.message; break; }
+  }
+  delete bonBezig[kosten]; if (!(wachtBon[kosten] || []).length) delete wachtBon[kosten];
+  await laad(true); tekenKosten();
+  if (mis) meld('fout', 'Bonnetje niet opgeslagen. ' + mis + ' De foto staat nog klaar bij de kostenpost: druk daar op Opnieuw versturen.'); else meld('goed', 'Bonnetje opgeslagen.');
+}
+function venster(kop, inhoud, knoppen) {
+  id('vKop').textContent = kop; id('vInhoud').replaceChildren(...inhoud);
+  id('vKnoppen').replaceChildren(...[...knoppen, ['Sluiten', () => id('venster').close(), 'stil']].map(([t, f, k]) => { const b = el('button', k || '', t); b.type = 'button'; b.onclick = () => f(b); return b; }));
+  if (!id('venster').open) { rust(); id('venster').showModal(); }
+}
+async function haalBon(b) { return bonOpslag[b.id] || (bonOpslag[b.id] = await api({ a: 'bonlees', id: b.id })); }
+async function toonBon(k, b, n) {
+  const kop = k.wat + ', bonnetje ' + n; venster(kop, [el('p', 'zacht', 'Laden…')], []);
+  let d; try { d = await haalBon(b); } catch (e) { if (e.soort === 'code') return vraagCode(e.message); if (id('vKop').textContent === kop) venster(kop, [el('p', 'rood', e.message)], []); return; }
+  if (!id('venster').open || id('vKop').textContent !== kop) return;
+  let v;
+  if (d.soort === 'foto') { v = el('img'); v.alt = 'Bonnetje van ' + k.wat; v.src = 'data:image/jpeg;base64,' + d.data; }
+  else { v = el('a', '', 'PDF openen'); v.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(d.data), c => c.charCodeAt(0))], { type: 'application/pdf' })); v.target = '_blank'; v.download = 'bonnetje.pdf'; }
+  venster(kop, [v], [['Verwijderen', w => { if (!w.dataset.zeker) { rust(); w.dataset.zeker = 1; w.textContent = 'Zeker weten?'; return; } id('venster').close(); sla({ a: 'bonweg', id: b.id }, 'Bonnetje verwijderd.'); }, 'stil']]);
+}
+function wijzigNotitie(k) {
+  const t = el('textarea'); t.maxLength = 500; t.value = k.notitie || ''; t.setAttribute('aria-label', 'Notitie bij ' + k.wat);
+  venster('Notitie bij ' + k.wat, [t], [['Opslaan', () => { const n = t.value; id('venster').close(); sla({ a: 'notitie', id: k.id, notitie: n }, 'Notitie opgeslagen.'); }]]);
+}
+function tekenKosten() {
+  if (!o) return;
+  const knop = (t, f, k) => { const b = el('button', k || 'stil', t); b.type = 'button'; b.onclick = () => f(b); return b; };
+  id('bonvink').hidden = !o.kosten.some(k => bonnen(k).length);
+  id('kostenlijst').replaceChildren(...(o.kosten.length ? [el('h3', '', 'Ingevoerd'), ...o.kosten.map(k => {
+    const d = el('div', 'kost'), kop = el('div', 'kop'), rij = el('div', 'knoppen'); kop.append(el('div', '', k.wat), el('span', '', euro(k.bedrag)));
+    d.append(kop, el('p', 'zacht', datumNl(k.datum) + ' · ' + k.uit)); if (k.notitie) d.append(el('p', 'notitie', k.notitie));
+    bonnen(k).forEach((b, i) => rij.append(knop('Bonnetje ' + (i + 1) + (b.soort === 'pdf' ? ' (PDF)' : ''), () => toonBon(k, b, i + 1), 'bekijk')));
+    rij.append(knop(k.notitie ? 'Notitie wijzigen' : 'Notitie', () => wijzigNotitie(k)), knop('Foto maken', () => kiesBon(k.id, true)), knop('Bestand kiezen', () => kiesBon(k.id, false)));
+    const weg = knop('Weg', b => { if (b.dataset.zeker) sla({ a: 'kostenweg', id: k.id }, 'Kosten verwijderd.'); else { rust(); b.dataset.zeker = 1; b.textContent = 'Zeker?'; } }); weg.setAttribute('aria-label', k.wat + ' verwijderen'); rij.append(weg);
+    if (wachtBon[k.id]) { const n = el('div', 'nietklaar', bonBezig[k.id] ? 'Bonnetje versturen…' : bonTekst(wachtBon[k.id].length) + ' nog niet opgeslagen.'); if (!bonBezig[k.id]) { n.append(document.createElement('br'), knop('Opnieuw versturen', () => verstuurBonnen(k.id), 'bekijk')); } d.append(n); }
+    d.append(rij); return d;
+  }), (() => { const p = el('div', 'kost kop'); p.append('Totaal', el('span', '', euro(o.kostenTotaal))); const w = el('div', 'kost'); p.className = 'kop'; w.append(p); return w; })()] : []));
+}
+// Haalt voor de uitdraai alle foto's op, elk op een eigen blad.
+async function bijlagen() {
+  const B = id('bijlagen'); B.replaceChildren(); if (!id('metbon').checked) return true;
+  let mis = 0;
+  for (const [i, k] of o.kosten.entries()) for (const [j, b] of bonnen(k).entries()) {
+    id('druk').textContent = 'Bonnetjes ophalen…'; const f = el('figure'); f.append(el('figcaption', '', 'Bij kosten ' + (i + 1) + '. ' + k.wat + ', ' + datumNl(k.datum) + ', ' + euro(k.bedrag) + ' (bonnetje ' + (j + 1) + ')'));
+    if (b.soort === 'pdf') { f.append('PDF, apart bewaren.'); B.append(f); continue; }
+    try { const p = el('img'); p.alt = ''; p.src = 'data:image/jpeg;base64,' + (await haalBon(b)).data; await p.decode(); f.append(p); B.append(f); } catch (e) { mis++; }
+  }
+  if (mis) meld('fout', bonTekst(mis) + ' kon niet worden opgehaald. Probeer het opnieuw, of zet het vinkje bij bonnetjes uit.');
+  return !mis;
 }
 // Werkt ook in browsers die navigator.clipboard blokkeren.
 function kopieerOud(t) {
@@ -288,7 +408,10 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   id('fKosten').onsubmit = e => {
     e.preventDefault(); const b = getal(id('cBedrag').value); if (!(b > 0)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 24,95.');
     ids.k = ids.k || nieuwId();
-    sla({ a: 'kosten', id: ids.k, wat: id('cWat').value, bedrag: b, datum: id('cDatum').value, uit: id('cUit').value }, 'Kosten toegevoegd.', e.submitter, () => { ids.k = ''; id('cWat').value = id('cBedrag').value = ''; });
+    sla({ a: 'kosten', id: ids.k, wat: id('cWat').value, bedrag: b, datum: id('cDatum').value, uit: id('cUit').value, notitie: id('cNotitie').value }, 'Kosten toegevoegd.', e.submitter, () => {
+      const nr = ids.k; ids.k = ''; id('cWat').value = id('cBedrag').value = id('cNotitie').value = '';
+      if (nieuweBonnen.length) { wachtBon[nr] = nieuweBonnen; nieuweBonnen = []; tekenNieuw(); setTimeout(() => verstuurBonnen(nr)); }
+    });
   };
   id('fPapier').onsubmit = e => {
     e.preventDefault(); if (!aantallen().some(Boolean)) return meld('fout', 'Kies minstens één product.');
@@ -301,12 +424,18 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
     o.producten.forEach((p, i) => { const a = getal(id('vA' + i).value), b = getal(id('vP' + i).value); if (Number.isNaN(a) || Number.isNaN(b)) mis = true; w.push(['vA' + i, 'Voorraad ' + p.naam, a], ['vP' + i, 'Prijs ' + p.naam, b]); });
     if (mis) return meld('fout', 'Vul alleen getallen in.'); sla({ a: 'kaszet', w: gewijzigd(w) }, 'Voorraad en prijzen opgeslagen.', e.submitter, () => { delete id('fVoorraad').dataset.vuil; });
   };
-  id('druk').onclick = async () => { await laad(); if (o) print(); };
+  id('druk').onclick = async () => {
+    const b = id('druk'), t = b.textContent; b.disabled = true;
+    try { await laad(); if (o && await bijlagen()) { b.textContent = t; print(); } } finally { b.disabled = false; b.textContent = t; }
+  };
+  id('cFoto').onclick = () => kiesBon('', true); id('cBestand').onclick = () => kiesBon('', false);
+  id('bonFoto').onchange = id('bonBestand').onchange = bonGekozen;
   id('gWie').onchange = id('gZoek').oninput = tekenLog;
   id('ververs').onclick = () => { laad(); if (!id('t-log').hidden) laadLog(); }; id('uit').onclick = () => vraagCode();
   setInterval(() => { if (!document.hidden && pas && !bezig) { laad(true); if (!id('t-log').hidden) laadLog(true); } }, 60000);
   if (pas) laad(); else vraagCode();
 } else id('stand').textContent = 'Deze link is niet compleet.';
+addEventListener('beforeunload', e => { if (nieuweBonnen.length || Object.keys(wachtBon).length) e.preventDefault(); }); // nog niet opgeslagen foto's
 addEventListener('hashchange', () => location.reload());
 // Na afmelden mag de terugknop of een ander tabblad de gegevens niet meer tonen.
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
