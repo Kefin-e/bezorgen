@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Beheer oliebollen</title>
+<style>
+:root{--ink:#1d2a30;--zacht:#5a6a72;--lijn:#d5dde1;--groen:#1c7a45;--rood:#b3261e;--blauw:#0b57a4}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#eef2f4;color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+header{background:#263238;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:19px;margin:0}
+#stand{font-size:15px;color:#d3dde2}
+main{max-width:860px;margin:0 auto;padding:12px 12px 48px}
+button{font:inherit;font-weight:600;min-height:50px;padding:0 18px;border:0;border-radius:8px;background:var(--groen);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blauw);outline-offset:2px}
+.stil{background:#e4eaed;color:var(--ink)}
+#ververs{background:#455a64}
+.melding{border-radius:8px;padding:12px;margin-bottom:12px;color:#fff}
+#fout{background:var(--rood)}#goed{background:var(--groen)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px}
+nav button{flex:none;background:#fff;color:var(--ink);border:1px solid #8a9aa2;min-height:46px;padding:0 14px}
+nav button[aria-pressed=true]{background:#263238;color:#fff;border-color:#263238}
+section,#login{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:18px}
+#login{max-width:420px;margin:24px auto}
+h2{font-size:22px;margin:0 0 4px}
+h3{font-size:18px;margin:26px 0 6px}
+p{margin:0 0 14px}
+.zacht{color:var(--zacht)}
+label{display:block;font-weight:600;margin:14px 0 5px}
+label.vink{display:flex;align-items:center;gap:12px;min-height:44px}
+input,select{width:100%;height:50px;font:inherit;font-size:18px;padding:0 12px;border:1px solid #8a9aa2;border-radius:8px;background:#fff;color:var(--ink)}
+.vink input{width:26px;height:26px;accent-color:var(--groen);flex:none}
+.twee{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+form>button,#login button{width:100%;margin-top:20px}
+.rol{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 8px;border-bottom:1px solid var(--lijn)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-size:15px;color:var(--zacht);font-weight:600}
+tr.som td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+td.l{text-align:left}
+.groot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.groot div{background:#eef2f4;border-radius:8px;padding:12px}
+.groot b{display:block;font-size:26px;line-height:1.2}
+.rood{color:var(--rood)}
+td button{min-height:40px;padding:0 12px}
+#uit{background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0;margin-top:20px}
+@media(max-width:560px){section{padding:14px}th,td{padding:7px 5px;font-size:15px}th{font-size:14px}}
+@media print{
+body{background:#fff;font-size:11pt}header,nav,#fout,#goed,#uit,.nietdruk{display:none!important}
+main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
+.groot{margin:8px 0}.groot div{border:1px solid #999;background:#fff;padding:7px 10px}.groot b{font-size:16pt}h3{margin:13px 0 2px}p{margin:0 0 6px}table{font-size:10pt}th,td{padding:3px 6px}th{font-size:9pt}tr,.groot{break-inside:avoid}h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<header><div><h1>Beheer oliebollen</h1><div id="stand">Laden…</div></div><button id="ververs" type="button" hidden>Ververs</button></header>
+<main>
+<div id="fout" class="melding" role="alert" hidden></div><div id="goed" class="melding" role="status" hidden></div>
+<form id="login" hidden><label for="code">Beheerderscode</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
+<div id="werk" hidden>
+<nav id="menu"></nav>
+<section id="t-overzicht"><h2>Afrekening oliebollenactie 2026</h2><p class="zacht" id="gemaakt"></p><div id="rapport"></div>
+<button type="button" id="druk" class="nietdruk" style="width:100%;margin-top:22px">Uitdraaien of opslaan als PDF</button></section>
+<section id="t-kas" hidden><h2>Kas</h2><p class="zacht">Vul vóór de start in hoeveel wisselgeld er in de kas zit. Tel aan het einde al het contante geld, ook dat van de bezorgers.</p>
+<form id="fKas"><label for="kStart">Startbedrag contant (€)</label><input id="kStart" inputmode="decimal" autocomplete="off"><label for="kEind">Geteld aan het einde (€)</label><input id="kEind" inputmode="decimal" autocomplete="off"><button>Opslaan</button></form><div id="kasstand"></div></section>
+<section id="t-kosten" hidden><h2>Kosten</h2><form id="fKosten"><label for="cWat">Waarvoor</label><input id="cWat" maxlength="120" placeholder="Bijvoorbeeld bakmeel" autocomplete="off" required>
+<div class="twee"><div><label for="cBedrag">Bedrag (€)</label><input id="cBedrag" inputmode="decimal" autocomplete="off" required></div><div><label for="cDatum">Datum</label><input id="cDatum" type="date" required></div></div>
+<label for="cUit">Betaald uit</label><select id="cUit"><option>Contant uit de kas</option><option>Bank</option><option>Voorgeschoten</option></select><button>Kosten toevoegen</button></form><div id="kostenlijst"></div></section>
+<section id="t-papier" hidden><h2>Papieren bestelling</h2><p class="zacht">De bestelling krijgt een nummer LB-P en staat daarna op de afhaal- of bezorglijst. Er gaat geen mail uit.</p>
+<form id="fPapier"><label for="pLev">Levering</label><select id="pLev"><option>Afhalen</option><option>Bezorgen</option></select>
+<div class="twee"><div><label for="pVoor">Voornaam</label><input id="pVoor" maxlength="60" autocomplete="off"></div><div><label for="pAchter">Achternaam</label><input id="pAchter" maxlength="60" autocomplete="off" required></div></div>
+<div class="twee" id="pAdresblok"><div><label for="pAdres">Straat en huisnummer</label><input id="pAdres" maxlength="80" autocomplete="off"></div><div><label for="pPlaats">Postcode en plaats</label><input id="pPlaats" maxlength="60" autocomplete="off"></div></div>
+<label for="pTel">Telefoon</label><input id="pTel" type="tel" maxlength="30" autocomplete="off">
+<div id="pTijdblok"><label for="pTijd">Ophaaltijd</label><select id="pTijd"><option value="">Geen tijd gekozen</option></select></div>
+<div class="twee" id="pAantal"></div><p id="pSom" style="font-size:24px;font-weight:700;margin:16px 0 0"></p>
+<label for="pBet">Betaling</label><select id="pBet"><option>Contant</option><option>Pinnen</option><option>Digitaal</option></select><label class="vink"><input type="checkbox" id="pBetaald"> Al betaald</label><button>Bestelling opslaan</button></form></section>
+<section id="t-voorraad" hidden><h2>Voorraad en prijzen</h2><p class="zacht">Vul in hoeveel er is gebakken. De verkopers zien dan wat ze los kunnen verkopen zonder aan de bestellingen te komen. Leeg laten mag.</p><form id="fVoorraad"><div class="rol"><table><thead><tr><th>Product</th><th>Gebakken</th><th>Prijs (€)</th><th>Nog vrij</th></tr></thead><tbody id="vRijen"></tbody></table></div><button>Opslaan</button></form></section>
+</div>
+<button id="uit" type="button" hidden>Afmelden op dit apparaat</button>
+</main>
+<script>
+const sleutel = location.hash.slice(1);
+const adres = 'https://script.google.com/macros/s/' + sleutel + '/exec';
+const id = x => document.getElementById(x);
+const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined && x !== null) e.textContent = x; return e; };
+const euro = n => (n < 0 ? '−\u00a0€\u00a0' : '€\u00a0') + Math.abs(n).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const TABS = [['overzicht', 'Overzicht'], ['kas', 'Kas'], ['kosten', 'Kosten'], ['papier', 'Papieren bestelling'], ['voorraad', 'Voorraad']];
+let pas = '', naam = '', o = null, bezig = false, ids = {};
+try { pas = localStorage.getItem('bpas') || ''; naam = localStorage.getItem('bnaam') || ''; } catch (e) {}
+async function api(opdracht) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45000);
+  try {
+    const a = await fetch(adres, { method: 'POST', body: JSON.stringify({ ...opdracht, pas }), credentials: 'omit', signal: stop.signal });
+    const d = await a.json();
+    if (d.fout) { const f = new Error(d.fout); f.soort = d.soort; throw f; }
+    return d.ok;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Het duurde te lang. Probeer het opnieuw.');
+    if (e instanceof TypeError || e instanceof SyntaxError) throw new Error('Geen verbinding. Probeer het opnieuw.');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+function meld(soort, m) { ['fout', 'goed'].forEach(s => { id(s).hidden = s !== soort || !m; id(s).textContent = s === soort ? m : ''; }); if (m) scrollTo({ top: 0 }); }
+function bewaar(p, n) { pas = p; naam = n; try { if (p) { localStorage.setItem('bpas', p); localStorage.setItem('bnaam', n); } else { localStorage.removeItem('bpas'); localStorage.removeItem('bnaam'); } } catch (e) {} }
+function toon(aan) { id('login').hidden = aan; id('werk').hidden = !aan || !o; id('ververs').hidden = id('uit').hidden = !aan; }
+function vraagCode(m) { bewaar('', ''); o = null; toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
+// 1.234,56 en 1234.56 worden allebei goed gelezen; leeg blijft leeg.
+function getal(t) {
+  t = String(t).trim().replace(/[€\s]/g, ''); if (!t) return '';
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  const n = Number(t); return Number.isFinite(n) ? n : NaN;
+}
+const invoer = n => n === null || n === undefined ? '' : String(n).replace('.', ',');
+const nieuwId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+function kiesTab(t) { TABS.forEach(([k]) => { id('t-' + k).hidden = k !== t; }); [...id('menu').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); meld('', ''); }
+function tabel(koppen, rijen, som, links) {
+  const d = el('div', 'rol'), t = el('table'), h = el('tr'); koppen.forEach(k => h.append(el('th', '', k)));
+  const th = el('thead'), tb = el('tbody'); th.append(h);
+  rijen.concat(som ? [som] : []).forEach((r, i) => { const tr = el('tr', som && i === rijen.length ? 'som' : ''); r.forEach((c, j) => { const td = el('td', (links || []).includes(j) ? 'l' : ''); if (c instanceof Node) td.append(c); else td.textContent = c; tr.append(td); }); tb.append(tr); });
+  t.append(th, tb); d.append(t); return d;
+}
+const datumNl = d => d.split('-').reverse().join('-');
+const kort = n => n.replace(' (zakken)', '');
+function kasTabel() {
+  const r = [['Startbedrag', o.start === null ? 'niet ingevuld' : euro(o.start)], ['Contant ontvangen', euro(o.geld.Contant)], ['Kosten contant uit de kas', euro(-o.kostenKas || 0)]];
+  const t = tabel(['Contante kas', ''], r, ['Hoort in de kas te zitten', euro(o.kasVerwacht)]), tb = t.querySelector('tbody');
+  [['Geteld', o.geteld === null ? 'niet ingevuld' : euro(o.geteld)], ['Verschil', o.kasVerschil === null ? '–' : euro(o.kasVerschil)]].forEach(([a, b], i) => { const tr = el('tr'); tr.append(el('td', '', a), el('td', i && o.kasVerschil ? 'rood' : '', b)); tb.append(tr); });
+  return t;
+}
+function teken() {
+  id('gemaakt').textContent = 'B.C. De Leutige Bouwers · opgemaakt op ' + new Date().toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short' });
+  const R = id('rapport'); R.replaceChildren();
+  const g = el('div', 'groot');
+  [[euro(o.binnen), 'binnengekomen'], [euro(o.kostenTotaal), 'kosten'], [euro(o.resultaat), 'overgehouden']].forEach(([a, b], i) => { const d = el('div'); d.append(el('b', i === 2 && o.resultaat < 0 ? 'rood' : '', a), b); g.append(d); });
+  R.append(g);
+  if (o.open.aantal) R.append(el('p', 'zacht', 'Nog niet betaald: ' + o.open.aantal + ' bestellingen, samen ' + euro(o.open.bedrag) + '. Die tellen hierboven niet mee.'));
+  const P = o.producten, som = f => P.reduce((s, p) => s + f(p), 0);
+  R.append(el('h3', '', 'Verkocht'), tabel(['Product', 'Besteld en betaald', 'Los', 'Samen', 'Bedrag'], P.map(p => [p.naam, p.verkocht, p.los, p.verkocht + p.los, euro((p.verkocht + p.los) * (p.prijs || 0))]), ['Totaal', '', '', '', euro(som(p => (p.verkocht + p.los) * (p.prijs || 0)))]));
+  const verschil = Math.round((o.binnen - som(p => (p.verkocht + p.los) * (p.prijs || 0))) * 100) / 100;
+  if (verschil) R.append(el('p', 'zacht', 'Verschil met het ontvangen bedrag: ' + euro(verschil) + ', doordat prijzen tussentijds zijn gewijzigd.'));
+  R.append(el('h3', '', 'Binnengekomen'), tabel(['', 'Aantal', 'Bedrag'], [['Bestellingen', o.betaald, euro(o.omzetBesteld)], ['Losse verkoop', o.losAantal, euro(o.omzetLos)]], ['Totaal', o.betaald + o.losAantal, euro(o.binnen)]));
+  R.append(tabel(['Ontvangen door', 'Contant', 'Pin', 'Bank'], o.personen.map(p => [p.naam, euro(p.Contant), euro(p.Pin), euro(p.Bank)]), ['Totaal', euro(o.geld.Contant), euro(o.geld.Pin), euro(o.geld.Bank)]));
+  R.append(el('h3', '', 'Kosten'), o.kosten.length ? tabel(['Omschrijving', 'Datum', 'Betaald uit', 'Bedrag'], o.kosten.map(k => [k.wat, datumNl(k.datum), k.uit, euro(k.bedrag)]), ['Totaal', '', '', euro(o.kostenTotaal)]) : el('p', 'zacht', 'Nog geen kosten ingevuld.'));
+  R.append(el('h3', '', 'Kas'), kasTabel());
+  if (!id('t-kas').contains(document.activeElement)) { id('kStart').value = invoer(o.start); id('kEind').value = invoer(o.geteld); }
+  id('kasstand').replaceChildren(el('h3', '', 'Stand nu'), kasTabel());
+  id('kostenlijst').replaceChildren(...(o.kosten.length ? [el('h3', '', 'Ingevoerd'), tabel(['Omschrijving', 'Betaald uit', 'Bedrag', ''], o.kosten.map(k => {
+    const b = el('button', 'stil', 'Weg'); b.type = 'button'; b.setAttribute('aria-label', k.wat + ' verwijderen');
+    b.onclick = () => { if (b.dataset.zeker) sla({ a: 'kostenweg', id: k.id }, 'Kosten verwijderd.'); else { b.dataset.zeker = 1; b.textContent = 'Zeker?'; } };
+    return [k.wat, k.uit, euro(k.bedrag), b];
+  }), ['Totaal', '', euro(o.kostenTotaal), ''])] : []));
+  if (!id('t-voorraad').contains(document.activeElement)) id('vRijen').replaceChildren(...P.map((p, i) => {
+    const tr = el('tr'), veld = (k, w, l) => { const n = el('input'); n.id = k + i; n.inputMode = 'decimal'; n.autocomplete = 'off'; n.value = invoer(w); n.setAttribute('aria-label', l + ' ' + p.naam); n.style.minWidth = '74px'; const td = el('td'); td.append(n); return td; };
+    const vrij = p.voorraad === null ? null : p.voorraad - p.besteld - p.los;
+    tr.append(el('td', '', p.naam), veld('vA', p.voorraad, 'Gebakken'), veld('vP', p.prijs, 'Prijs'), el('td', vrij < 0 ? 'rood' : '', vrij === null ? '–' : vrij)); return tr;
+  }));
+  papierSom();
+}
+async function laad(stil) {
+  if (!pas) return;
+  if (!o) id('stand').textContent = 'Laden…';
+  try { o = await api({ a: 'overzicht' }); toon(true); teken(); id('stand').textContent = naam + ' · bijgewerkt om ' + new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { if (e.soort === 'code') return vraagCode(e.message); if (!stil) meld('fout', e.message); }
+}
+async function sla(opdracht, goed, knop, na) {
+  if (bezig) return;
+  bezig = true; const t = knop && knop.textContent; if (knop) { knop.disabled = true; knop.textContent = 'Opslaan…'; }
+  try { const d = await api(opdracht); if (document.activeElement) document.activeElement.blur(); if (na) na(); await laad(true); meld('goed', typeof goed === 'function' ? goed(d) : goed); }
+  catch (e) { if (e.soort === 'code') vraagCode(e.message); else meld('fout', 'Niet opgeslagen. ' + e.message); }
+  bezig = false; if (knop) { knop.disabled = false; knop.textContent = t; }
+}
+const aantallen = () => o.producten.map((p, i) => Number(id('pN' + i).value) || 0);
+function papierSom() { if (o) id('pSom').textContent = 'Totaal ' + euro(aantallen().reduce((s, n, i) => s + n * (o.producten[i].prijs || 0), 0)); }
+function papierVelden() { const b = id('pLev').value === 'Bezorgen'; id('pAdresblok').hidden = !b; id('pTijdblok').hidden = b; id('pAdres').required = id('pPlaats').required = b; }
+if (/^[\w-]{40,120}$/.test(sleutel)) {
+  TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); laad(true); }; id('menu').append(b); });
+  kiesTab('overzicht');
+  ['10', '11', '12', '13', '14', '15'].forEach(u => { const t = u + ':00 - ' + (Number(u) + 1) + ':00', p = el('option', '', t); p.value = t; id('pTijd').append(p); });
+  ['Zakken oliebollen', 'Zakken krentenbollen', 'Appelbeignets', 'Pinneke'].forEach((t, i) => { const d = el('div'), l = el('label', '', t), n = el('input'); n.id = 'pN' + i; l.htmlFor = n.id; n.type = 'number'; n.min = 0; n.max = 200; n.step = 1; n.inputMode = 'numeric'; n.placeholder = '0'; n.oninput = papierSom; d.append(l, n); id('pAantal').append(d); });
+  id('cDatum').value = new Date().toLocaleDateString('sv-SE'); id('pLev').onchange = papierVelden; papierVelden();
+  id('login').onsubmit = async e => {
+    e.preventDefault(); const k = id('login').querySelector('button'); k.disabled = true; k.textContent = 'Even wachten…'; meld('', '');
+    try { const d = await api({ a: 'login', voor: 'beheer', code: id('code').value }); bewaar(d.pas, d.naam); id('code').value = ''; id('login').hidden = true; await laad(); } catch (f) { meld('fout', f.message); }
+    k.disabled = false; k.textContent = 'Verder';
+  };
+  id('fKas').onsubmit = e => {
+    e.preventDefault(); const a = getal(id('kStart').value), b = getal(id('kEind').value);
+    if (Number.isNaN(a) || Number.isNaN(b)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 150 of 150,50.');
+    sla({ a: 'kaszet', w: { 'Startbedrag contant': a, 'Geteld aan het einde': b } }, 'Kas opgeslagen.', e.submitter);
+  };
+  id('fKosten').onsubmit = e => {
+    e.preventDefault(); const b = getal(id('cBedrag').value); if (!(b > 0)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 24,95.');
+    ids.k = ids.k || nieuwId();
+    sla({ a: 'kosten', id: ids.k, wat: id('cWat').value, bedrag: b, datum: id('cDatum').value, uit: id('cUit').value }, 'Kosten toegevoegd.', e.submitter, () => { ids.k = ''; id('cWat').value = id('cBedrag').value = ''; });
+  };
+  id('fPapier').onsubmit = e => {
+    e.preventDefault(); if (!aantallen().some(Boolean)) return meld('fout', 'Kies minstens één product.');
+    ids.p = ids.p || nieuwId();
+    sla({ a: 'papier', id: ids.p, levering: id('pLev').value, voornaam: id('pVoor').value, achternaam: id('pAchter').value, adres: id('pAdres').value, plaats: id('pPlaats').value, telefoon: id('pTel').value, tijd: id('pTijd').value, n: aantallen(), betaling: id('pBet').value, betaald: id('pBetaald').checked },
+      d => 'Opgeslagen als ' + d.nr + '. Schrijf dit nummer op het papier.', e.submitter, () => { ids.p = ''; id('fPapier').reset(); papierVelden(); papierSom(); });
+  };
+  id('fVoorraad').onsubmit = e => {
+    e.preventDefault(); const w = {}; let mis = false;
+    o.producten.forEach((p, i) => { const a = getal(id('vA' + i).value), b = getal(id('vP' + i).value); if (Number.isNaN(a) || Number.isNaN(b)) mis = true; w['Voorraad ' + p.naam] = a; w['Prijs ' + p.naam] = b; });
+    if (mis) return meld('fout', 'Vul alleen getallen in.'); sla({ a: 'kaszet', w }, 'Voorraad en prijzen opgeslagen.', e.submitter);
+  };
+  id('druk').onclick = async () => { await laad(); if (o) print(); };
+  id('ververs').onclick = () => laad(); id('uit').onclick = () => vraagCode();
+  setInterval(() => { if (!document.hidden && pas && !bezig) laad(true); }, 60000);
+  if (pas) laad(); else vraagCode();
+} else id('stand').textContent = 'Deze link is niet compleet.';
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
