@@ -48,6 +48,11 @@ td.l{text-align:left}
 .groot div{background:#eef2f4;border-radius:8px;padding:12px}
 .groot b{display:block;font-size:26px;line-height:1.2}
 .rood{color:var(--rood)}
+#linklijst h3:first-child{margin-top:8px}
+.link{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--lijn);padding:6px 0}
+.link a{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;color:var(--blauw);font-weight:600}
+.link a span{display:inline-block;text-decoration:none;color:var(--zacht);font-size:15px;font-weight:400}
+.link button{flex:none;min-height:44px;padding:0 14px}
 td button{min-height:40px;padding:0 12px}
 #uit{background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0;margin-top:20px}
 @media(max-width:560px){section{padding:14px}th,td{padding:7px 5px;font-size:15px}th{font-size:14px}}
@@ -88,6 +93,7 @@ main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
 <div class="twee" id="pAantal"></div><p id="pSom" style="font-size:24px;font-weight:700;margin:16px 0 0"></p>
 <label for="pBet">Betaling</label><select id="pBet"><option>Contant</option><option>Pinnen</option><option>Digitaal</option></select><label class="vink"><input type="checkbox" id="pBetaald"> Al betaald</label><button>Bestelling opslaan</button></form></section>
 <section id="t-voorraad" hidden><h2>Voorraad en prijzen</h2><p class="zacht">Vul in hoeveel er is gebakken. De verkopers zien dan wat ze los kunnen verkopen zonder aan de bestellingen te komen. Leeg laten mag.</p><form id="fVoorraad"><div class="rol"><table><thead><tr><th>Product</th><th>Gebakken</th><th>Prijs (€)</th><th>Nog vrij</th></tr></thead><tbody id="vRijen"></tbody></table></div><button>Opslaan</button></form></section>
+<section id="t-links" hidden><h2>Links</h2><p class="zacht">Aanvullen of wijzigen kan in de spreadsheet, tabblad Links.</p><div id="linklijst"></div></section>
 </div>
 <button id="uit" type="button" hidden>Afmelden op dit apparaat</button>
 </main>
@@ -97,7 +103,7 @@ const adres = 'https://script.google.com/macros/s/' + sleutel + '/exec';
 const id = x => document.getElementById(x);
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined && x !== null) e.textContent = x; return e; };
 const euro = n => (n < 0 ? '−\u00a0€\u00a0' : '€\u00a0') + Math.abs(n).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const TABS = [['overzicht', 'Overzicht'], ['kas', 'Kas'], ['kosten', 'Kosten'], ['papier', 'Papieren bestelling'], ['voorraad', 'Voorraad']];
+const TABS = [['overzicht', 'Overzicht'], ['kas', 'Kas'], ['kosten', 'Kosten'], ['papier', 'Papieren bestelling'], ['voorraad', 'Voorraad'], ['links', 'Links']];
 let pas = '', naam = '', o = null, bezig = false, ids = {};
 try { pas = localStorage.getItem('bpas') || ''; naam = localStorage.getItem('bnaam') || ''; } catch (e) {}
 async function api(opdracht) {
@@ -181,6 +187,19 @@ function teken() {
   }));
   papierSom();
 }
+async function laadLinks() {
+  const L = id('linklijst'); if (!L.children.length) L.append(el('p', 'zacht', 'Laden…'));
+  let l; try { l = await api({ a: 'links' }); } catch (e) { if (e.soort === 'code') return vraagCode(e.message); L.replaceChildren(); return meld('fout', e.message); }
+  L.replaceChildren(); let groep = null;
+  l.forEach(x => {
+    if (x.groep !== groep) { groep = x.groep; L.append(el('h3', '', groep)); }
+    const d = el('div', 'link'), a = el('a', '', x.naam), b = el('button', 'stil', 'Kopieer');
+    if (/^(https:|mailto:)/.test(x.link)) a.href = x.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; if (x.uitleg) a.append(el('span', '', x.uitleg));
+    b.type = 'button'; b.setAttribute('aria-label', x.naam + ' kopiëren');
+    b.onclick = async () => { try { await navigator.clipboard.writeText(x.link.replace(/^mailto:/, '')); b.textContent = 'Gekopieerd'; } catch (e) { b.textContent = 'Lukt niet'; } setTimeout(() => { b.textContent = 'Kopieer'; }, 2000); };
+    d.append(a, b); L.append(d);
+  });
+}
 async function laad(stil) {
   if (!pas) return;
   if (!o) id('stand').textContent = 'Laden…';
@@ -198,7 +217,7 @@ const aantallen = () => o.producten.map((p, i) => Number(id('pN' + i).value) || 
 function papierSom() { if (o) id('pSom').textContent = 'Totaal ' + euro(aantallen().reduce((s, n, i) => s + n * (o.producten[i].prijs || 0), 0)); }
 function papierVelden() { const b = id('pLev').value === 'Bezorgen'; id('pAdresblok').hidden = !b; id('pTijdblok').hidden = b; id('pAdres').required = id('pPlaats').required = b; }
 if (/^[\w-]{40,120}$/.test(sleutel)) {
-  TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); laad(true); }; id('menu').append(b); });
+  TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); if (k === 'links') laadLinks(); else laad(true); }; id('menu').append(b); });
   kiesTab('overzicht');
   ['10', '11', '12', '13', '14', '15'].forEach(u => { const t = u + ':00 - ' + (Number(u) + 1) + ':00', p = el('option', '', t); p.value = t; id('pTijd').append(p); });
   ['Zakken oliebollen', 'Zakken krentenbollen', 'Appelbeignets', 'Pinneke'].forEach((t, i) => { const d = el('div'), l = el('label', '', t), n = el('input'); n.id = 'pN' + i; l.htmlFor = n.id; n.type = 'number'; n.min = 0; n.max = 200; n.step = 1; n.inputMode = 'numeric'; n.placeholder = '0'; n.oninput = papierSom; d.append(l, n); id('pAantal').append(d); });
