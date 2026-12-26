@@ -187,6 +187,13 @@ function teken() {
   }));
   papierSom();
 }
+// Werkt ook in browsers die navigator.clipboard blokkeren.
+function kopieerOud(t) {
+  const v = el('textarea'); v.value = t; v.readOnly = true; v.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.append(v); v.focus({ preventScroll: true }); v.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  v.remove(); return ok;
+}
 async function laadLinks() {
   const L = id('linklijst'); if (!L.children.length) L.append(el('p', 'zacht', 'Laden…'));
   let l; try { l = await api({ a: 'links' }); } catch (e) { if (e.soort === 'code') return vraagCode(e.message); L.replaceChildren(); return meld('fout', e.message); }
@@ -196,7 +203,12 @@ async function laadLinks() {
     const d = el('div', 'link'), a = el('a', '', x.naam), b = el('button', 'stil', 'Kopieer');
     if (/^(https:|mailto:)/.test(x.link)) a.href = x.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; if (x.uitleg) a.append(el('span', '', x.uitleg));
     b.type = 'button'; b.setAttribute('aria-label', x.naam + ' kopiëren');
-    b.onclick = async () => { try { await navigator.clipboard.writeText(x.link.replace(/^mailto:/, '')); b.textContent = 'Gekopieerd'; } catch (e) { b.textContent = 'Lukt niet'; } setTimeout(() => { b.textContent = 'Kopieer'; }, 2000); };
+    b.onclick = async () => {
+      const t = x.link.replace(/^mailto:/, '');
+      if (kopieerOud(t) || (navigator.clipboard && await navigator.clipboard.writeText(t).then(() => true, () => false))) { b.textContent = 'Gekopieerd'; setTimeout(() => { b.textContent = 'Kopieer'; }, 2000); return; }
+      let v = d.nextElementSibling; if (!v || v.tagName !== 'INPUT') { v = el('input'); v.readOnly = true; v.value = t; v.setAttribute('aria-label', 'Link van ' + x.naam); d.after(v); }
+      v.focus(); v.setSelectionRange(0, t.length);
+    };
     d.append(a, b); L.append(d);
   });
 }
