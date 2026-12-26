@@ -113,6 +113,15 @@ td button{min-height:44px;padding:0 12px}
 .rol table:has(th:nth-child(4)){font-size:16px;letter-spacing:0;word-spacing:0}.rol table:has(th:nth-child(4)) :is(th,td){padding-inline:3px}.rol table:has(th:nth-child(4)) :is(th,td):first-child{padding-left:0}.rol table:has(th:nth-child(4)) th{font-size:15px}#vRijen input{padding:0 8px;min-width:58px!important}}
 /* Samen is besteld plus los; op een smal scherm gaat het bedrag voor. */
 @media screen and (max-width:430px){.rol table:has(th:nth-child(5)) :is(th,td):nth-child(4){display:none}}
+/* Inlogscherm met clublogo en oliebollen; na het inloggen is het weg. */
+#login{background:none;border:0;padding:0;margin:8px auto 24px}
+#login img{display:block;height:auto;margin:0 auto}
+#login .logo{width:min(82%,300px)}
+#login .bol{width:min(74%,270px);margin:8px auto -5px;position:relative;z-index:1}
+#login div{background:var(--krt);border-top:4px solid var(--rood);border-radius:0 0 14px 14px;padding:20px 18px 18px;box-shadow:0 2px 10px rgba(38,37,43,.12)}
+#login label{margin:0 0 8px}
+#login button{margin-top:14px;min-height:62px;font-size:22px}
+@media(max-height:480px){#login .bol{display:none}#login .logo{width:110px;margin-bottom:6px}#login{margin-top:0}#login div{padding:10px 16px 12px}#login label{margin-bottom:4px}#login button{margin-top:10px}}
 @media print{
 #bijlagen{display:block}#bijlagen figure{margin:0;break-before:page}#bijlagen figcaption{font-weight:700;margin-bottom:10px}#bijlagen img{max-width:100%;max-height:235mm}dialog{display:none!important}
 body{background:#fff;font-size:11pt;line-height:1.45;letter-spacing:0;word-spacing:0}h2{font-size:16pt;margin:0 0 4px}h3{font-size:13pt}.zacht{font-size:10pt}td.l .zacht{font-size:9pt}header,nav,#wissel,#fout,#goed,#uit,.nietdruk{display:none!important}
@@ -126,7 +135,7 @@ main{max-width:none;padding:0}section{border:0;padding:0;background:#fff}.rol{ov
 <div id="wissel" role="navigation" aria-label="Pagina's" hidden></div>
 <main>
 <div id="fout" class="vakfout" role="alert" hidden></div><div id="goed" class="vakgoed" role="status" hidden></div>
-<form id="login" hidden><label for="code">Beheerderscode</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
+<form id="login" hidden><img class="logo" src="../icoon/logo.png" width="640" height="275" alt="De Leutige Bouwers"><img class="bol" src="../icoon/oliebollen.svg" width="304" height="116" alt=""><div><label for="code">Beheerderscode</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></div></form>
 <div id="werk" hidden>
 <nav id="menu"></nav>
 <section id="t-overzicht"><h2>Afrekening oliebollenactie</h2><p class="zacht" id="gemaakt"></p><div id="rapport"></div><label class="vink nietdruk" id="bonvink" style="margin-top:22px" hidden><input type="checkbox" id="metbon" checked> Foto's van bonnetjes meeprinten</label>

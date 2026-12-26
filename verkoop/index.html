@@ -99,6 +99,15 @@ dialog button{width:100%;min-height:62px;margin-top:12px;font-size:21px}
 #betaal #pin::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6 H21 V18 H3 Z M3 10 H21 M6.5 14.5 H11'/></svg>")}
 @media(max-height:480px){#kassa,#balk,#opslag{position:static}}
 @media(min-width:700px){#tegels{grid-template-columns:repeat(4,minmax(0,1fr))}.tegel:nth-child(-n+2){grid-column:span 2}#kassa{margin-inline:0;border-radius:0 0 12px 12px}}
+/* Inlogscherm met clublogo en oliebollen; na het inloggen is het weg. */
+#login{display:none;background:none;border:0;padding:0;margin:8px auto 24px}
+#login img{display:block;height:auto;margin:0 auto}
+#login .logo{width:min(82%,300px)}
+#login .bol{width:min(74%,270px);margin:8px auto -5px;position:relative;z-index:1}
+#login div{background:var(--krt);border-top:4px solid var(--rood);border-radius:0 0 14px 14px;padding:20px 18px 18px;box-shadow:0 2px 10px rgba(38,37,43,.12)}
+#login label{margin:0 0 8px}
+#login button{margin-top:14px;min-height:62px;font-size:22px}
+@media(max-height:480px){#login .bol{display:none}#login .logo{width:110px;margin-bottom:6px}#login{margin-top:0}#login div{padding:10px 16px 12px}#login label{margin-bottom:4px}#login button{margin-top:10px}}
 @media print{#wissel{display:none!important}}
 </style>
 </head>
@@ -108,7 +117,7 @@ dialog button{width:100%;min-height:62px;margin-top:12px;font-size:21px}
 <main>
 <div id="fout" class="vakfout" role="alert"></div>
 <div id="opslag" class="vakfout" role="alert" hidden></div>
-<form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
+<form id="login"><img class="logo" src="../icoon/logo.png" width="640" height="275" alt="De Leutige Bouwers"><img class="bol" src="../icoon/oliebollen.svg" width="304" height="116" alt=""><div><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></div></form>
 <div id="werk">
 <div id="kies"><button type="button" id="kBest" aria-pressed="true">Bestellingen</button><button type="button" id="kLos" aria-pressed="false">Losse verkoop</button></div>
 <div id="bestblok">
@@ -329,7 +338,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
     e.preventDefault();
     const knop = id('login').querySelector('button'); knop.disabled = true; knop.textContent = 'Even wachten…'; fout('');
     try { const d = await api({ a: 'login', voor: 'verkoop', code: id('code').value }); bewaar(d.pas, d.naam); id('code').value = ''; begin(); }
-    catch (f) { fout(f.message); }
+    catch (f) { fout(f.message); scrollTo({ top: 0 }); }
     knop.disabled = false; knop.textContent = 'Verder';
   });
   const kies = los => { id('losblok').hidden = !los; id('bestblok').hidden = los; id('kLos').setAttribute('aria-pressed', los); id('kBest').setAttribute('aria-pressed', !los); };
