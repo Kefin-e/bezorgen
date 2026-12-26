@@ -72,19 +72,19 @@ dialog button{background:var(--krt);color:var(--ink)}
 /* Inlogscherm met clublogo en oliebollen; na het inloggen is het weg. */
 #login{display:none;background:none;border:0;padding:0;margin:8px auto 24px}
 #login img{display:block;height:auto;margin:0 auto}
-#login .logo{width:min(82%,300px)}
+#login .logo{width:min(96%,370px)}
 #login .bol{width:min(74%,270px);margin:8px auto -5px;position:relative;z-index:1}
 #login div{background:var(--krt);border-top:4px solid var(--rood);border-radius:0 0 14px 14px;padding:20px 18px 18px;box-shadow:0 2px 10px rgba(38,37,43,.12)}
 #login label{margin:0 0 8px}
 #login button{margin-top:14px;min-height:62px;font-size:22px}
-@media(max-height:480px){#login .bol{display:none}#login .logo{width:110px;margin-bottom:6px}#login{margin-top:0}#login div{padding:10px 16px 12px}#login label{margin-bottom:4px}#login button{margin-top:10px}}
+@media(max-height:480px){#login .bol{display:none}#login .logo{width:150px;margin-bottom:6px}#login{margin-top:0}#login div{padding:10px 16px 12px}#login label{margin-bottom:4px}#login button{margin-top:10px}}
 @media print{#wissel{display:none!important}}
 </style>
 </head>
 <body>
 <header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div><div id="fout" class="vakfout" role="alert"></div></header>
 <div id="wissel" role="navigation" aria-label="Pagina's" hidden></div>
-<main><form id="login"><img class="logo" src="icoon/logo.png" width="640" height="275" alt="De Leutige Bouwers"><img class="bol" src="icoon/oliebollen.svg" width="304" height="116" alt=""><div><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></div></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
+<main><form id="login"><img class="logo" src="icoon/logo.png?v=2" width="1100" height="351" alt="B.C. De Leutige Bouwers"><img class="bol" src="icoon/oliebollen.svg" width="304" height="116" alt=""><div><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></div></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
 <dialog id="route" aria-labelledby="doel"><p id="doel"></p><div id="apps"></div><button type="button" id="sluit">Annuleren</button></dialog>
 <script>
 // De sleutel naar de gegevens staat alleen in de link, achter het #-teken.
