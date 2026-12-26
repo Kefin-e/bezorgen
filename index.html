@@ -36,11 +36,20 @@ button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;bord
 #login button{width:100%;margin-top:12px}
 #login button:disabled{opacity:.6}
 #uit{display:none;background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0}
+.adres{display:block;width:100%;min-height:44px;padding:0;background:none;color:#0b57a4;text-align:left;text-decoration:underline;text-underline-offset:3px;border-radius:4px}
+.adres small{display:block;font-size:17px;font-weight:400}
+dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,400px);color:var(--ink)}
+dialog::backdrop{background:rgba(20,30,35,.55)}
+dialog p{margin:0 0 12px;font-weight:700;overflow-wrap:anywhere}
+dialog a,dialog button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:10px;border-radius:8px;font-weight:600;text-decoration:none}
+dialog a{background:#0b57a4;color:#fff}
+dialog button{background:#e4eaed;color:var(--ink)}
 </style>
 </head>
 <body>
 <header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div></header>
 <main><div id="fout" role="alert"></div><form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
+<dialog id="route" aria-labelledby="doel"><p id="doel"></p><div id="apps"></div><button type="button" id="sluit">Annuleren</button></dialog>
 <script>
 // De sleutel naar de gegevens staat alleen in de link, achter het #-teken.
 const sleutel = location.hash.slice(1);
@@ -91,9 +100,29 @@ function vak(tekst, aan, uit, doe) {
   const l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = aan; i.disabled = uit;
   i.onchange = () => doe(i.checked); l.append(i, el('span', '', tekst)); return l;
 }
+// Kiezen met welke app je naar het adres rijdt.
+const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const android = /Android/.test(navigator.userAgent);
+function kiesRoute(r) {
+  const doel = r.straat + ', ' + r.plaats, q = encodeURIComponent(doel + ', Nederland');
+  const apps = [['Google Maps', 'https://www.google.com/maps/dir/?api=1&destination=' + q], ['Waze', 'https://waze.com/ul?navigate=yes&q=' + q]];
+  if (iPhone) apps.push(['Apple Kaarten', 'https://maps.apple.com/?daddr=' + q]);
+  if (android) apps.push(['Andere app', 'geo:0,0?q=' + q]);
+  id('doel').textContent = 'Navigeren naar ' + doel;
+  id('apps').replaceChildren(...apps.map(([naam, url]) => {
+    const a = el('a', '', naam); a.href = url;
+    if (url.startsWith('https')) { a.target = '_blank'; a.rel = 'noreferrer'; }
+    a.onclick = () => id('route').close(); return a;
+  }));
+  id('route').showModal();
+}
+id('sluit').onclick = () => id('route').close();
+id('route').onclick = e => { if (e.target === id('route')) id('route').close(); };
 function kaart(r) {
   const a = el('article', r.bezorgd ? 'klaar' : '');
-  a.append(el('div', 'adres', r.straat), el('div', 'wie', r.plaats), el('div', 'wie', r.naam && !r.bezorgd ? r.naam + ' · ' + r.nr : r.nr));
+  const adresKnop = el('button', 'adres', r.straat); adresKnop.type = 'button'; adresKnop.append(el('small', '', r.plaats));
+  adresKnop.onclick = () => kiesRoute(r);
+  a.append(adresKnop, el('div', 'wie', r.naam && !r.bezorgd ? r.naam + ' · ' + r.nr : r.nr));
   const ul = el('ul');
   [['oliebollen', 'zak oliebollen', 'zakken oliebollen'], ['krentenbollen', 'zak krentenbollen', 'zakken krentenbollen'],
    ['beignets', 'appelbeignet', 'appelbeignets'], ['pinneke', 'pinneke', 'pinneke']].forEach(([k, een, meer]) => {
@@ -103,12 +132,11 @@ function kaart(r) {
   if (r.letop && !r.bezorgd) a.append(el('p', 'letop', r.letop));
   a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Betaald' : 'Nog ontvangen: ' + euro(r.bedrag)));
   const links = el('div', 'links');
-  const k = el('a', '', 'Route'); k.target = '_blank'; k.rel = 'noreferrer'; k.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(r.straat + ', ' + r.plaats + ', Nederland'); links.append(k);
   if (r.telefoon && !r.bezorgd) {
     const m = r.telefoon.replace(/[^\d+(]/g, '').split('(')[0];
     const t = el('a', '', r.telefoon.replace(/^=/, '')); t.href = 'tel:' + (/^6\d{8}$/.test(m) ? '0' + m : m); links.append(t);
   }
-  a.append(links);
+  if (links.childNodes.length) a.append(links);
   a.append(vak('Bezorgd', r.bezorgd, false, v => zet(r.nr, 'bezorgd', v)));
   if (!r.betaald || r.terug) a.append(vak('Geld ontvangen (' + euro(r.bedrag) + ')', r.betaald, false, v => zet(r.nr, 'betaald', v)));
   return a;
