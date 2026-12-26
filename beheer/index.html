@@ -56,10 +56,17 @@ body{background:#fff;font-size:11pt}header,nav,#fout,#goed,#uit,.nietdruk{displa
 main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
 .groot{margin:8px 0}.groot div{border:1px solid #999;background:#fff;padding:7px 10px}.groot b{font-size:16pt}h3{margin:13px 0 2px}p{margin:0 0 6px}table{font-size:10pt}th,td{padding:3px 6px}th{font-size:9pt}tr,.groot{break-inside:avoid}h3{break-after:avoid}
 }
+#wissel{display:flex;gap:4px;background:#37474f;padding:6px 12px}
+#wissel[hidden]{display:none}
+#wissel a{flex:1;max-width:200px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;text-decoration:none;font-size:16px;font-weight:600}
+#wissel a[aria-current]{background:#fff;color:#263238}
+#wissel a:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+@media print{#wissel{display:none!important}}
 </style>
 </head>
 <body>
 <header><div><h1>Beheer oliebollen</h1><div id="stand">Laden…</div></div><button id="ververs" type="button" hidden>Ververs</button></header>
+<div id="wissel" role="navigation" aria-label="Pagina's" hidden></div>
 <main>
 <div id="fout" class="melding" role="alert" hidden></div><div id="goed" class="melding" role="status" hidden></div>
 <form id="login" hidden><label for="code">Beheerderscode</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
@@ -107,7 +114,19 @@ async function api(opdracht) {
   } finally { clearTimeout(t); }
 }
 function meld(soort, m) { ['fout', 'goed'].forEach(s => { id(s).hidden = s !== soort || !m; id(s).textContent = s === soort ? m : ''; }); if (m) scrollTo({ top: 0 }); }
-function bewaar(p, n) { pas = p; naam = n; try { if (p) { localStorage.setItem('bpas', p); localStorage.setItem('bnaam', n); } else { localStorage.removeItem('bpas'); localStorage.removeItem('bnaam'); } } catch (e) {} }
+// Alleen de beheerder ziet de balk; zijn pas gaat mee naar de andere pagina's.
+function wissel() {
+  let b = ''; try { b = localStorage.getItem('bpas') || ''; } catch (e) {}
+  const w = document.getElementById('wissel'), basis = location.pathname.replace(/(verkoop|beheer)\/(index\.html)?$/, '').replace(/index\.html$/, '');
+  w.hidden = !b || b !== pas;
+  w.replaceChildren(...[['Beheer', 'beheer/'], ['Bezorgen', ''], ['Verkoop', 'verkoop/']].map(([t, p]) => {
+    const a = document.createElement('a'); a.textContent = t; a.href = basis + p + location.hash;
+    if (t === 'Beheer') { a.setAttribute('aria-current', 'page'); a.onclick = e => e.preventDefault(); }
+    else a.onclick = () => { try { const v = { Beheer: 'b', Bezorgen: '', Verkoop: 'v' }[t]; localStorage.setItem(v + 'pas', pas); localStorage.setItem(v + 'naam', naam); } catch (e) {} };
+    return a;
+  }));
+}
+function bewaar(p, n) { if (!p && pas) try { ['', 'v'].forEach(k => { if (localStorage.getItem(k + 'pas') === pas) { localStorage.removeItem(k + 'pas'); localStorage.removeItem(k + 'naam'); } }); } catch (e) {} pas = p; naam = n; try { if (p) { localStorage.setItem('bpas', p); localStorage.setItem('bnaam', n); } else { localStorage.removeItem('bpas'); localStorage.removeItem('bnaam'); } } catch (e) {} wissel(); }
 function toon(aan) { id('login').hidden = aan; id('werk').hidden = !aan || !o; id('ververs').hidden = id('uit').hidden = !aan; }
 function vraagCode(m) { bewaar('', ''); o = null; toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
 // 1.234,56 en 1234.56 worden allebei goed gelezen; leeg blijft leeg.
@@ -216,6 +235,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   if (pas) laad(); else vraagCode();
 } else id('stand').textContent = 'Deze link is niet compleet.';
 addEventListener('hashchange', () => location.reload());
+wissel();
 </script>
 </body>
 </html>

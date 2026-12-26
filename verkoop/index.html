@@ -66,10 +66,17 @@ dialog button{width:100%;min-height:58px;margin-top:10px;font-size:19px}
 #betaal button{min-height:62px;font-size:20px}
 #losblok h2{font-size:17px;color:var(--zacht);margin:26px 2px 8px}
 .waar{color:var(--rood)!important;font-weight:600}
+#wissel{display:flex;gap:4px;background:#37474f;padding:6px 12px}
+#wissel[hidden]{display:none}
+#wissel a{flex:1;max-width:200px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;text-decoration:none;font-size:16px;font-weight:600}
+#wissel a[aria-current]{background:#fff;color:#263238}
+#wissel a:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+@media print{#wissel{display:none!important}}
 </style>
 </head>
 <body>
 <header><div><h1>Verkoop oliebollen</h1><div id="stand">Laden…</div></div><button id="ververs" type="button">Ververs</button></header>
+<div id="wissel" role="navigation" aria-label="Pagina's" hidden></div>
 <main>
 <div id="fout" role="alert"></div>
 <form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
@@ -117,9 +124,21 @@ async function api(opdracht) {
   } finally { clearTimeout(t); }
 }
 function fout(m) { id('fout').textContent = m || ''; id('fout').style.display = m ? 'block' : 'none'; }
+// Alleen de beheerder ziet de balk; zijn pas gaat mee naar de andere pagina's.
+function wissel() {
+  let b = ''; try { b = localStorage.getItem('bpas') || ''; } catch (e) {}
+  const w = document.getElementById('wissel'), basis = location.pathname.replace(/(verkoop|beheer)\/(index\.html)?$/, '').replace(/index\.html$/, '');
+  w.hidden = !b || b !== pas;
+  w.replaceChildren(...[['Beheer', 'beheer/'], ['Bezorgen', ''], ['Verkoop', 'verkoop/']].map(([t, p]) => {
+    const a = document.createElement('a'); a.textContent = t; a.href = basis + p + location.hash;
+    if (t === 'Verkoop') { a.setAttribute('aria-current', 'page'); a.onclick = e => e.preventDefault(); }
+    else a.onclick = () => { try { const v = { Beheer: 'b', Bezorgen: '', Verkoop: 'v' }[t]; localStorage.setItem(v + 'pas', pas); localStorage.setItem(v + 'naam', naam); } catch (e) {} };
+    return a;
+  }));
+}
 function bewaar(p, n) {
   pas = p; naam = n;
-  try { if (p) { localStorage.setItem('vpas', p); localStorage.setItem('vnaam', n); } else { localStorage.removeItem('vpas'); localStorage.removeItem('vnaam'); } } catch (e) {}
+  try { if (p) { localStorage.setItem('vpas', p); localStorage.setItem('vnaam', n); } else { localStorage.removeItem('vpas'); localStorage.removeItem('vnaam'); } } catch (e) {} wissel();
 }
 function toon(ingelogd) {
   id('login').style.display = ingelogd ? 'none' : 'block';
@@ -267,6 +286,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   if (pas) begin(); else vraagCode();
 } else id('stand').textContent = 'Deze link is niet compleet. Vraag de organisator om de juiste link.';
 addEventListener('hashchange', () => location.reload());
+wissel();
 </script>
 </body>
 </html>

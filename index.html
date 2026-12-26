@@ -44,10 +44,17 @@ dialog p{margin:0 0 12px;font-weight:700;overflow-wrap:anywhere}
 dialog a,dialog button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:10px;border-radius:8px;font-weight:600;text-decoration:none}
 dialog a{background:#0b57a4;color:#fff}
 dialog button{background:#e4eaed;color:var(--ink)}
+#wissel{display:flex;gap:4px;background:#37474f;padding:6px 12px}
+#wissel[hidden]{display:none}
+#wissel a{flex:1;max-width:200px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;text-decoration:none;font-size:16px;font-weight:600}
+#wissel a[aria-current]{background:#fff;color:#263238}
+#wissel a:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+@media print{#wissel{display:none!important}}
 </style>
 </head>
 <body>
 <header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div></header>
+<div id="wissel" role="navigation" aria-label="Pagina's" hidden></div>
 <main><div id="fout" role="alert"></div><form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
 <dialog id="route" aria-labelledby="doel"><p id="doel"></p><div id="apps"></div><button type="button" id="sluit">Annuleren</button></dialog>
 <script>
@@ -72,9 +79,21 @@ async function api(opdracht) {
 const id = x => document.getElementById(x);
 let pas = '', naam = '', klok = 0;
 try { pas = localStorage.getItem('pas') || ''; naam = localStorage.getItem('naam') || ''; } catch (e) {}
+// Alleen de beheerder ziet de balk; zijn pas gaat mee naar de andere pagina's.
+function wissel() {
+  let b = ''; try { b = localStorage.getItem('bpas') || ''; } catch (e) {}
+  const w = document.getElementById('wissel'), basis = location.pathname.replace(/(verkoop|beheer)\/(index\.html)?$/, '').replace(/index\.html$/, '');
+  w.hidden = !b || b !== pas;
+  w.replaceChildren(...[['Beheer', 'beheer/'], ['Bezorgen', ''], ['Verkoop', 'verkoop/']].map(([t, p]) => {
+    const a = document.createElement('a'); a.textContent = t; a.href = basis + p + location.hash;
+    if (t === 'Bezorgen') { a.setAttribute('aria-current', 'page'); a.onclick = e => e.preventDefault(); }
+    else a.onclick = () => { try { const v = { Beheer: 'b', Bezorgen: '', Verkoop: 'v' }[t]; localStorage.setItem(v + 'pas', pas); localStorage.setItem(v + 'naam', naam); } catch (e) {} };
+    return a;
+  }));
+}
 function bewaar(p, n) {
   pas = p; naam = n;
-  try { if (p) { localStorage.setItem('pas', p); localStorage.setItem('naam', n); } else { localStorage.removeItem('pas'); localStorage.removeItem('naam'); } } catch (e) {}
+  try { if (p) { localStorage.setItem('pas', p); localStorage.setItem('naam', n); } else { localStorage.removeItem('pas'); localStorage.removeItem('naam'); } } catch (e) {} wissel();
 }
 function vraagCode(m) {
   clearInterval(klok); klok = 0; bewaar('', ''); rijen = []; id('lijst').replaceChildren();
@@ -198,6 +217,7 @@ if (geldig) {
   id('stand').textContent = 'Deze link is niet compleet. Vraag de organisator om de juiste link.';
 }
 addEventListener('hashchange', () => location.reload());
+wissel();
 </script>
 </body>
 </html>
