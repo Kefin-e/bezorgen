@@ -29,11 +29,18 @@ li b{display:inline-block;min-width:1.6em;font-size:19px}
 label{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600;cursor:pointer}
 input{width:28px;height:28px;accent-color:var(--groen);flex:none}
 #fout{display:none;background:var(--rood);color:#fff;border-radius:8px;padding:12px;margin-bottom:12px}
+#login{display:none;background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:18px}
+#login label{display:block;min-height:0;margin-bottom:8px}
+#login input{width:100%;height:52px;font-size:24px;letter-spacing:2px;padding:0 12px;border:1px solid #8a9aa2;border-radius:8px}
+button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;border-radius:8px;background:var(--groen);color:#fff;cursor:pointer}
+#login button{width:100%;margin-top:12px}
+#login button:disabled{opacity:.6}
+#uit{display:none;background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0}
 </style>
 </head>
 <body>
 <header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div></header>
-<main><div id="fout" role="alert"></div><div id="lijst"></div></main>
+<main><div id="fout" role="alert"></div><form id="login"><label for="code">Jouw code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" required><button>Verder</button></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
 <script>
 // De sleutel naar de gegevens staat alleen in de link, achter het #-teken.
 const sleutel = location.hash.slice(1);
@@ -41,17 +48,39 @@ const geldig = /^[\w-]{40,120}$/.test(sleutel);
 const adres = 'https://script.google.com/macros/s/' + sleutel + '/exec';
 // Zonder Google-inlog ophalen, anders gaat het mis bij meerdere Google-accounts.
 async function api(opdracht) {
-  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 30000);
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 45000);
   try {
-    const a = await fetch(opdracht ? adres : adres + '?a=lijst&t=' + Date.now(), {
-      method: opdracht ? 'POST' : 'GET', body: opdracht ? JSON.stringify(opdracht) : undefined,
-      credentials: 'omit', signal: stop.signal });
+    const a = await fetch(adres, { method: 'POST', body: JSON.stringify({ ...opdracht, pas }), credentials: 'omit', signal: stop.signal });
     const d = await a.json();
-    if (d.fout) throw new Error(d.fout);
+    if (d.fout) { const f = new Error(d.fout); f.soort = d.soort; throw f; }
     return d.ok;
   } catch (e) {
-    throw new Error(e.name === 'AbortError' ? 'Het duurde te lang' : e instanceof TypeError ? 'Geen verbinding' : e.message);
+    if (e.name === 'AbortError') throw new Error('Het duurde te lang');
+    if (e instanceof TypeError) throw new Error('Geen verbinding');
+    throw e;
   } finally { clearTimeout(t); }
+}
+const id = x => document.getElementById(x);
+let pas = '', naam = '', klok = 0;
+try { pas = localStorage.getItem('pas') || ''; naam = localStorage.getItem('naam') || ''; } catch (e) {}
+function bewaar(p, n) {
+  pas = p; naam = n;
+  try { if (p) { localStorage.setItem('pas', p); localStorage.setItem('naam', n); } else { localStorage.removeItem('pas'); localStorage.removeItem('naam'); } } catch (e) {}
+}
+function vraagCode(m) {
+  clearInterval(klok); klok = 0; bewaar('', ''); rijen = []; id('lijst').replaceChildren();
+  Object.keys(wens).forEach(k => delete wens[k]);
+  id('uit').style.display = 'none'; id('login').style.display = 'block'; id('stand').textContent = 'Vul je code in'; fout(m || '');
+}
+function begin() {
+  id('login').style.display = 'none'; id('uit').style.display = 'block'; id('stand').textContent = 'Laden…';
+  laad(); clearInterval(klok); klok = setInterval(() => { if (!document.hidden) laad(); }, 20000);
+}
+// Geeft true als de fout al is afgehandeld.
+function speciaal(e) {
+  if (e.soort === 'code') { vraagCode(e.message); return true; }
+  if (e.soort === 'dicht') { rijen = []; id('lijst').replaceChildren(el('p', '', e.message)); id('stand').textContent = naam || 'Gesloten'; fout(''); return true; }
+  return false;
 }
 let rijen = [], bezig = 0, versie = 0;
 const wens = {};
@@ -64,18 +93,18 @@ function vak(tekst, aan, uit, doe) {
 }
 function kaart(r) {
   const a = el('article', r.bezorgd ? 'klaar' : '');
-  a.append(el('div', 'adres', r.straat), el('div', 'wie', r.plaats), el('div', 'wie', r.naam + ' · ' + r.nr));
+  a.append(el('div', 'adres', r.straat), el('div', 'wie', r.plaats), el('div', 'wie', r.naam && !r.bezorgd ? r.naam + ' · ' + r.nr : r.nr));
   const ul = el('ul');
   [['oliebollen', 'zak oliebollen', 'zakken oliebollen'], ['krentenbollen', 'zak krentenbollen', 'zakken krentenbollen'],
    ['beignets', 'appelbeignet', 'appelbeignets'], ['pinneke', 'pinneke', 'pinneke']].forEach(([k, een, meer]) => {
     if (!r[k]) return; const li = el('li'); li.append(el('b', '', r[k]), ' ' + (r[k] === 1 ? een : meer)); ul.append(li);
   });
   a.append(ul);
-  if (r.letop) a.append(el('p', 'letop', r.letop));
+  if (r.letop && !r.bezorgd) a.append(el('p', 'letop', r.letop));
   a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Betaald' : 'Nog ontvangen: ' + euro(r.bedrag)));
   const links = el('div', 'links');
   const k = el('a', '', 'Route'); k.target = '_blank'; k.rel = 'noreferrer'; k.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(r.straat + ', ' + r.plaats + ', Nederland'); links.append(k);
-  if (r.telefoon) {
+  if (r.telefoon && !r.bezorgd) {
     const m = r.telefoon.replace(/[^\d+(]/g, '').split('(')[0];
     const t = el('a', '', r.telefoon.replace(/^=/, '')); t.href = 'tel:' + (/^6\d{8}$/.test(m) ? '0' + m : m); links.append(t);
   }
@@ -90,12 +119,13 @@ function teken() {
   if (!rijen.length) d.append(el('p', '', 'Er staan nog geen bezorgingen in de lijst.'));
   open.forEach(r => d.append(kaart(r)));
   if (klaar.length) { d.append(el('h2', '', 'Bezorgd (' + klaar.length + ')')); klaar.forEach(r => d.append(kaart(r))); }
-  document.getElementById('stand').textContent = klaar.length + ' van ' + rijen.length + ' bezorgd';
+  document.getElementById('stand').textContent = (naam ? naam + ' · ' : '') + klaar.length + ' van ' + rijen.length + ' bezorgd';
 }
 function stuur(nr, veld, v) {
   bezig++; versie++;
   api({ a: veld, nr, aan: v }).then(() => { bezig--; fout(''); }, e => {
     bezig--; delete wens[nr + veld];
+    if (speciaal(e)) return;
     fout('Niet opgeslagen: ' + nr + '. Controleer je internet en vink opnieuw aan. (' + e.message + ')'); laad();
   });
 }
@@ -110,10 +140,11 @@ function laadfout(aan, m) {
   ladenMislukt = aan;
 }
 function laad() {
-  if (bezig) return;
+  if (bezig || !pas) return;
+  const metPas = pas;
   const mijn = versie;
-  api().then(l => {
-    if (mijn !== versie) return;
+  api({ a: 'lijst' }).then(l => {
+    if (mijn !== versie || metPas !== pas) return;
     // Viel het vinkje net samen met het verversen van de lijst, stuur het dan nog eens.
     Object.keys(wens).forEach(k => {
       const w = wens[k], r = l.find(x => x.nr === w.nr);
@@ -122,14 +153,21 @@ function laad() {
     });
     if (!l.length && rijen.length) return; // lijst wordt net ververst
     rijen = l; teken(); laadfout(false);
-  }).catch(e => laadfout(true, e.message));
+  }).catch(e => { if (metPas === pas && !speciaal(e)) laadfout(true, e.message); });
 }
 if (geldig) {
-  laad();
-  setInterval(() => { if (!document.hidden) laad(); }, 20000);
+  id('login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const knop = id('login').querySelector('button'); knop.disabled = true; knop.textContent = 'Even wachten…'; fout('');
+    try { const d = await api({ a: 'login', code: id('code').value }); bewaar(d.pas, d.naam); id('code').value = ''; begin(); }
+    catch (f) { fout(f.message); }
+    knop.disabled = false; knop.textContent = 'Verder';
+  });
+  id('uit').addEventListener('click', () => vraagCode());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) laad(); });
+  if (pas) begin(); else vraagCode();
 } else {
-  document.getElementById('stand').textContent = 'Deze link is niet compleet. Vraag de organisator om de juiste link.';
+  id('stand').textContent = 'Deze link is niet compleet. Vraag de organisator om de juiste link.';
 }
 addEventListener('hashchange', () => location.reload());
 </script>
