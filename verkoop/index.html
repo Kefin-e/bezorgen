@@ -7,70 +7,92 @@
 <meta name="referrer" content="no-referrer">
 <title>Verkoop oliebollen</title>
 <style>
-:root{--ink:#1d2a30;--zacht:#5a6a72;--lijn:#d5dde1;--groen:#1c7a45;--rood:#b3261e;--blauw:#0b57a4}
+:root{--pap:#ececea;--krt:#fafaf7;--ink:#26252b;--zacht:#4a464d;--lijn:#c9c8c3;--merk:#1F3550;--groen:#125730;--rood:#A3141A}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:#eef2f4;color:var(--ink);font:17px/1.4 system-ui,sans-serif}
-header{background:#263238;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{font-size:19px;margin:0}
-#stand{font-size:15px;color:#d3dde2}
+/* Grote letters, ruimte tussen woorden en regels, geen hoofdletterwoorden of schuine tekst: leest makkelijker bij dyslexie. */
+body{margin:0;background:var(--pap);color:var(--ink);font:20px/1.5 system-ui,sans-serif;letter-spacing:.03em;word-spacing:.12em;overflow-wrap:break-word}
+h1{font-size:25px;line-height:1.25;margin:0}
+h2{font-size:24px;line-height:1.3;margin:26px 0 10px}
+header{background:var(--merk);color:#fff;padding:10px 14px}
+#stand{font-size:18px;line-height:1.35;letter-spacing:.02em;word-spacing:.06em}
+button{font:inherit;letter-spacing:inherit;word-spacing:inherit;font-weight:700;min-height:56px;padding:6px 16px;border:2px solid var(--merk);border-radius:10px;background:var(--merk);color:#fff;cursor:pointer}
+button:disabled{opacity:.55}
+button.stil{background:var(--krt);color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #0b57a4;outline-offset:3px}
+input:not([type=checkbox]){width:100%;height:58px;font:inherit;font-size:21px;letter-spacing:inherit;padding:0 14px;border:2px solid var(--zacht);border-radius:10px;background:#fffffe;color:var(--ink)}
+::placeholder{color:#5d5961;opacity:1}
+#login{background:var(--krt);border:1px solid var(--lijn);border-radius:12px;padding:18px;max-width:440px;margin:12px auto}
+#login label{display:block;font-weight:700;margin-bottom:8px}
+#login button{width:100%;margin-top:14px}
+/* Groen is goed, rood vraagt aandacht. Altijd met een teken erbij, voor wie de kleuren niet uit elkaar kan houden. */
+.geld{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;line-height:1.35;margin:12px 0}
+.ok{color:var(--groen)}.open,.waar{color:var(--rood)}
+.geld::before,.waar::before,.mis::before,.vakfout::before,.vakgoed::before{content:"";flex:none;width:28px;height:28px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3141A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3.5 L22 20.5 H2 Z M12 10 V14.5 M12 17 V17.8'/></svg>") center/contain no-repeat}
+.ok::before,.vakgoed::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23125730' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 21 A9 9 0 1 0 12 3 A9 9 0 1 0 12 21 M7.8 12.4 L10.8 15.4 L16.4 9.2'/></svg>")}
+.mis,.vakfout,.vakgoed{display:flex;align-items:flex-start;gap:10px;background:var(--krt);color:var(--rood);border:3px solid var(--rood);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:700;line-height:1.4}
+.vakgoed{color:var(--groen);border-color:var(--groen)}
+ul{list-style:none;margin:12px 0;padding:8px 0;border:solid var(--lijn);border-width:1px 0}
+li{display:flex;align-items:baseline;gap:8px}
+li b{flex:none;min-width:1.5em;font-size:25px;line-height:1.45}
+#uit{background:none;border:0;color:var(--zacht);font-weight:400;text-align:left;padding:0;margin-top:18px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(94vw,460px);color:var(--ink);background:var(--krt)}
+dialog::backdrop{background:rgba(20,30,35,.6)}
+#wissel{display:flex;gap:8px;padding:12px 12px 0;max-width:1100px;margin:0 auto}
+#wissel a{flex:1;min-width:0;min-height:50px;display:flex;align-items:center;justify-content:center;border:1px solid var(--zacht);border-radius:10px;background:var(--krt);color:var(--ink);text-decoration:none;font-size:18px;letter-spacing:.02em;font-weight:600}
+#wissel a[aria-current]{background:var(--merk);border-color:var(--merk);color:#fff;font-weight:700}
+@media(max-width:350px){#wissel{gap:5px;padding-inline:8px}#wissel a{font-size:16px;letter-spacing:0}}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#ververs{display:none;flex:none;min-height:48px;padding:4px 12px;font-size:18px;letter-spacing:.02em;border-color:#fff}
 main{max-width:1100px;margin:0 auto;padding:12px 12px 48px}
-button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;border-radius:8px;background:var(--groen);color:#fff;cursor:pointer}
-button:disabled{opacity:.6}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blauw);outline-offset:2px}
-#ververs{background:#455a64;display:none}
-#fout{display:none;background:var(--rood);color:#fff;border-radius:8px;padding:12px;margin-bottom:12px}
-#login{display:none;max-width:420px;margin:24px auto;background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:18px}
-label{display:block;font-weight:600;margin-bottom:8px}
-input{width:100%;height:52px;font:inherit;font-size:20px;padding:0 14px;border:1px solid #8a9aa2;border-radius:8px;background:#fff;color:var(--ink)}
-#login button{width:100%;margin-top:12px}
-#werk{display:none}
-#tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
-.tegel{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:10px 14px}
-.tegel b{display:block;font-size:27px;line-height:1.15}
-.tegel span{color:var(--zacht);font-size:15px}
-#balk{position:sticky;top:0;z-index:1;background:#eef2f4;padding:8px 0}
+#fout{display:none}
+#opslag{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:28px minmax(0,1fr);box-shadow:0 0 0 6px var(--pap)}
+#opslag::before{grid-row:1}
+#opslag p,#opslag button{grid-column:2;margin:0}
+#login{display:none}#werk{display:none}
+#kies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+#kies button,#tijden button{background:var(--krt);color:var(--ink);border:1px solid var(--zacht);font-size:19px;letter-spacing:.02em;word-spacing:.06em;font-weight:600;padding:6px 8px}
+#kies button[aria-pressed=true],#tijden button[aria-pressed=true]{background:var(--merk);border-color:var(--merk);color:#fff;font-weight:700}
+#tegels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;margin-bottom:10px}
+.tegel{display:flex;align-items:baseline;gap:8px;padding:0 4px;font-size:18px;line-height:1.35;letter-spacing:.01em;word-spacing:.06em}
+.tegel b{flex:none;font-size:20px}
+.tegel:nth-child(-n+2){display:block;background:var(--krt);border:1px solid var(--lijn);border-radius:12px;padding:8px 14px 10px;margin-bottom:4px}
+.tegel:nth-child(-n+2) b{display:block;font-size:27px;line-height:1.3}
+#balk{position:sticky;top:0;z-index:1;background:var(--pap);padding:8px 0}
 #tijden{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px}
-#tijden button{flex:none;min-height:44px;padding:0 14px;background:#fff;color:var(--ink);border:1px solid #8a9aa2}
-#tijden button[aria-pressed=true]{background:#263238;color:#fff;border-color:#263238}
-#lijst,#klaar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:10px}
-article{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:14px;display:flex;flex-direction:column}
-.naam{font-size:21px;font-weight:700;overflow-wrap:anywhere}
-.info{color:var(--zacht)}
-ul{list-style:none;margin:10px 0;padding:10px 0;border:solid var(--lijn);border-width:1px 0;flex:1}
-li b{display:inline-block;min-width:1.7em;font-size:20px}
-.geld{font-weight:700;margin:0 0 12px;font-size:19px}
-.open{color:var(--rood)}.ok{color:var(--groen)}
-article button{width:100%}
-.stil{background:#e4eaed;color:var(--ink)}
-summary{cursor:pointer;font-weight:600;color:var(--zacht);padding:14px 2px;margin-top:18px}
-#uit{background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0;margin-top:20px}
-dialog{border:0;border-radius:14px;padding:20px;width:min(94vw,440px);color:var(--ink)}
-dialog::backdrop{background:rgba(20,30,35,.55)}
-dialog h2{margin:0;font-size:23px;overflow-wrap:anywhere}
+#tijden button{flex:none;min-height:50px;font-size:18px;padding:4px 12px}
+#lijst,#klaar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:10px}
+article{background:var(--krt);border:1px solid var(--lijn);border-radius:12px;padding:14px 16px 16px;display:flex;flex-direction:column}
+.naam{font-size:25px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+.info{color:var(--zacht);margin:0}
+article ul{flex:1}
+article button{width:100%;font-size:21px;min-height:60px}article .info+button{margin-top:12px}
+summary{cursor:pointer;font-weight:700;font-size:22px;padding:14px 2px;margin-top:18px}
+dialog h2{margin:0;overflow-wrap:anywhere}
 dialog p{margin:6px 0}
-dialog button{width:100%;min-height:58px;margin-top:10px;font-size:19px}
-#bedrag{font-size:30px;font-weight:700}
-#kies{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-#kies button{background:#fff;color:var(--ink);border:1px solid #8a9aa2;min-height:54px;font-size:18px}
-#kies button[aria-pressed=true]{background:#263238;color:#fff;border-color:#263238}
+dialog button{width:100%;min-height:62px;margin-top:12px;font-size:21px}
+#bedrag{font-size:31px;font-weight:700}
 #losblok{max-width:620px;margin:0 auto}
-.regel{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:10px 14px;margin-bottom:10px}
-.regel strong{display:block;font-size:19px}
-.regel span{color:var(--zacht);font-size:15px}
-.teller{display:flex;align-items:center;gap:6px}
-.teller button{width:56px;height:56px;padding:0;font-size:28px;line-height:1}
-.teller output{min-width:44px;text-align:center;font-size:26px;font-weight:700}
-#som{display:flex;justify-content:space-between;align-items:baseline;font-size:30px;font-weight:700;margin:16px 2px}
-#betaal{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#betaal button{min-height:62px;font-size:20px}
-#losblok h2{font-size:17px;color:var(--zacht);margin:26px 2px 8px}
-.waar{color:var(--rood)!important;font-weight:600}
-#wissel{display:flex;gap:4px;background:#37474f;padding:6px 12px}
-#wissel[hidden]{display:none}
-#wissel a{flex:1;max-width:200px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;text-decoration:none;font-size:16px;font-weight:600}
-#wissel a[aria-current]{background:#fff;color:#263238}
-#wissel a:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+.regel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;background:var(--krt);border:1px solid var(--lijn);border-radius:12px;padding:10px 14px 12px;margin-bottom:10px}
+.regel>div:first-child{display:contents}
+.regel strong{grid-column:1/-1;font-size:23px;line-height:1.35}
+.regel span{display:block;grid-column:1;color:var(--zacht);font-size:18px;line-height:1.4}
+.teller{grid-column:2;grid-row:2/span 2;display:flex;align-items:center;gap:4px}
+.teller button{width:58px;height:58px;padding:0;font-size:30px;line-height:1}
+.teller output{min-width:46px;text-align:center;font-size:27px;font-weight:700;letter-spacing:0}
+.regel .waar{grid-column:1/-1;grid-row:4;display:flex;align-items:center;gap:8px;color:var(--rood);font-weight:700;font-size:19px;margin-top:6px}
+.verkocht>div:first-child{display:block}
+.verkocht button{min-height:52px;font-size:18px;padding:4px 10px}
+@media(max-width:480px){.verkocht{grid-template-columns:1fr}.verkocht button{margin-top:8px}}
+/* Totaal en betaalknoppen blijven onderin in beeld; verder naar beneden scrollen ze gewoon mee. */
+#kassa{position:sticky;bottom:0;z-index:1;background:var(--krt);border-top:3px solid var(--merk);margin:14px -12px 0;padding:8px 14px 12px}
+#som{display:flex;justify-content:space-between;align-items:baseline;font-size:31px;line-height:1.3;font-weight:700;margin-bottom:6px}
+#betaal{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#betaal button{min-height:64px;font-size:22px;display:flex;align-items:center;justify-content:center;gap:10px}
+#betaal button::before{content:"";flex:none;width:28px;height:28px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 7 H21 V17 H3 Z M12 14.4 A2.4 2.4 0 1 0 12 9.6 A2.4 2.4 0 1 0 12 14.4 M6 10 V14 M18 10 V14'/></svg>") center/contain no-repeat}
+#betaal #pin::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6 H21 V18 H3 Z M3 10 H21 M6.5 14.5 H11'/></svg>")}
+@media(max-height:480px){#kassa,#balk,#opslag{position:static}}
+@media(min-width:700px){#tegels{grid-template-columns:repeat(4,minmax(0,1fr))}.tegel:nth-child(-n+2){grid-column:span 2}#kassa{margin-inline:0;border-radius:0 0 12px 12px}}
 @media print{#wissel{display:none!important}}
 </style>
 </head>
@@ -78,7 +100,8 @@ dialog button{width:100%;min-height:58px;margin-top:10px;font-size:19px}
 <header><div><h1>Verkoop oliebollen</h1><div id="stand">Laden…</div></div><button id="ververs" type="button">Ververs</button></header>
 <div id="wissel" role="navigation" aria-label="Pagina's" hidden></div>
 <main>
-<div id="fout" role="alert"></div>
+<div id="fout" class="vakfout" role="alert"></div>
+<div id="opslag" class="vakfout" role="alert" hidden></div>
 <form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form>
 <div id="werk">
 <div id="kies"><button type="button" id="kBest" aria-pressed="true">Bestellingen</button><button type="button" id="kLos" aria-pressed="false">Losse verkoop</button></div>
@@ -88,9 +111,9 @@ dialog button{width:100%;min-height:58px;margin-top:10px;font-size:19px}
 <div id="lijst"></div>
 <details id="klaarblok"><summary id="klaarkop">Opgehaald</summary><div id="klaar"></div></details>
 </div>
-<div id="losblok" hidden><div id="regels"></div><div id="som"><span>Totaal</span><span id="totaal"></span></div>
-<div id="betaal"><button type="button" id="cash">Contant</button><button type="button" id="pin">Pin</button></div>
-<button type="button" class="stil" id="leeg" style="width:100%;margin-top:10px">Leegmaken</button>
+<div id="losblok" hidden><div id="regels"></div><div id="kassa"><div id="som"><span>Totaal</span><span id="totaal"></span></div>
+<div id="betaal"><button type="button" id="cash">Contant</button><button type="button" id="pin">Pin</button></div></div>
+<button type="button" class="stil" id="leeg" style="width:100%;margin-top:14px">Leegmaken</button>
 <h2>Laatste losse verkopen</h2><div id="laatste"></div></div>
 </div>
 <button id="uit" type="button" hidden>Afmelden op dit apparaat</button>
@@ -110,7 +133,7 @@ document.addEventListener('click', e => { if (Date.now() < tikTot) { e.preventDe
 const FOUTELINK = 'Deze link klopt niet. Vul hier geen code in en vraag de organisator om de juiste link.';
 const id = x => document.getElementById(x);
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
-const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
+const euro = n => '€\u00a0' + n.toFixed(2).replace('.', ',');
 const GEEN = 'Geen tijd';
 const LOS = [['Zak oliebollen', '4 stuks'], ['Zak krentenbollen', '4 stuks'], ['Appelbeignet', 'per stuk'], ['Pinneke', 'per stuk']];
 let mand = [0, 0, 0, 0], winkel = { prijs: [], vrij: [], los: [] }, losId = '';
@@ -132,7 +155,15 @@ async function api(opdracht) {
     throw e;
   } finally { clearTimeout(t); }
 }
-function fout(m) { id('fout').textContent = m || ''; id('fout').style.display = m ? 'block' : 'none'; }
+// Wat misschien niet is opgeslagen blijft staan tot het alsnog goed staat of iemand het wegtikt.
+const open_staand = new Map();
+function tekenOpslag() {
+  const d = id('opslag'); d.hidden = !open_staand.size;
+  if (d.hidden) return d.replaceChildren();
+  const b = el('button', 'stil', 'Gezien, haal weg'); b.type = 'button'; b.onclick = () => { open_staand.clear(); tekenOpslag(); rust(); };
+  d.replaceChildren(...[...open_staand.values()].map(x => el('p', '', x.m)), b);
+}
+function fout(m) { id('fout').textContent = m || ''; id('fout').style.display = m ? 'flex' : 'none'; }
 // Alleen de beheerder ziet de balk; zijn pas gaat mee naar de andere pagina's.
 function wissel() {
   let b = ''; try { b = localStorage.getItem('bpas') || ''; } catch (e) {}
@@ -160,6 +191,7 @@ function toon(ingelogd) {
 function vraagCode(m) {
   clearInterval(klok); bewaar('', ''); rijen = []; id('lijst').replaceChildren(); id('klaar').replaceChildren(); id('tegels').replaceChildren();
   if (id('vraag').open) id('vraag').close();
+  open_staand.clear(); tekenOpslag();
   toon(false); id('stand').textContent = 'Vul je code in'; fout(m || '');
 }
 function begin() {
@@ -170,7 +202,7 @@ function producten(r) {
   const ul = el('ul');
   [['oliebollen', 'zak oliebollen', 'zakken oliebollen'], ['krentenbollen', 'zak krentenbollen', 'zakken krentenbollen'],
    ['beignets', 'appelbeignet', 'appelbeignets'], ['pinneke', 'pinneke', 'pinneke']].forEach(([k, een, meer]) => {
-    if (!r[k]) return; const li = el('li'); li.append(el('b', '', r[k]), ' ' + (r[k] === 1 ? een : meer)); ul.append(li);
+    if (!r[k]) return; const li = el('li'); li.append(el('b', '', r[k]), el('span', '', r[k] === 1 ? een : meer)); ul.append(li);
   });
   return ul;
 }
@@ -182,7 +214,7 @@ function kaart(r) {
     a.append(el('p', 'geld ok', 'Opgehaald' + (r.om ? ' om ' + r.om : '')), el('p', 'info', [r.wie, r.met].filter(Boolean).join(' · ')));
     const b = el('button', 'stil', 'Ongedaan maken'); b.type = 'button'; b.onclick = () => vraag(r, false); a.append(b);
   } else {
-    a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Al betaald' : 'Te betalen: ' + euro(r.bedrag)));
+    a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Betaald' : 'Nog betalen: ' + euro(r.bedrag)));
     const b = el('button', '', 'Ophalen'); b.type = 'button'; b.onclick = () => vraag(r, true); a.append(b);
   }
   return a;
@@ -191,7 +223,7 @@ function teken() {
   const open = rijen.filter(r => !r.op), klaar = rijen.filter(r => r.op);
   const som = k => open.reduce((s, r) => s + r[k], 0);
   id('tegels').replaceChildren(...[
-    [open.length, 'nog op te halen'], [euro(open.filter(r => !r.betaald).reduce((s, r) => s + r.bedrag, 0)), 'nog te ontvangen'],
+    [open.length, 'nog op te halen'], [euro(open.filter(r => !r.betaald).reduce((s, r) => s + r.bedrag, 0)), 'nog te betalen'],
     [som('oliebollen'), 'zakken oliebollen'], [som('krentenbollen'), 'zakken krentenbollen'], [som('beignets'), 'appelbeignets'], [som('pinneke'), 'pinneke']
   ].map(([g, t]) => { const d = el('div', 'tegel'); d.append(el('b', '', g), el('span', '', t)); return d; }));
   const tijden = [...new Set(open.map(r => r.tijd || GEEN))].sort((a, b) => (a === GEEN) - (b === GEEN) || a.localeCompare(b));
@@ -218,7 +250,7 @@ function tekenLos() {
   id('regels').replaceChildren(...LOS.map(([t, per], i) => {
     const d = el('div', 'regel'), l = el('div'), prijs = winkel.prijs[i], vrij = winkel.vrij[i];
     l.append(el('strong', '', t), el('span', '', (prijs == null ? 'geen prijs' : euro(prijs)) + ' · ' + per));
-    if (vrij != null) { const over = vrij - mand[i], v = el('span', over < 0 ? 'waar' : '', ' · ' + (over < 0 ? 'let op: ' + -over + ' te veel, die zijn besteld' : 'nog ' + over + ' vrij')); l.append(v); }
+    if (vrij != null) { const over = vrij - mand[i], v = el('span', over < 0 ? 'waar' : '', over < 0 ? 'Let op: ' + -over + ' te veel, die zijn besteld' : 'Nog ' + over + ' vrij'); l.append(v); }
     const tel = el('div', 'teller'), min = el('button', 'stil', '−'), plus = el('button', '', '+');
     min.type = plus.type = 'button'; min.disabled = !mand[i]; plus.disabled = prijs == null || mand[i] >= 200;
     min.setAttribute('aria-label', t + ' minder'); plus.setAttribute('aria-label', t + ' meer');
@@ -227,10 +259,10 @@ function tekenLos() {
   }));
   const s = losSom(); id('totaal').textContent = euro(s); id('cash').disabled = id('pin').disabled = !mand.some(Boolean);
   id('laatste').replaceChildren(...winkel.los.map(l => {
-    const d = el('div', 'regel'), t = el('div');
+    const d = el('div', 'regel verkocht'), t = el('div');
     t.append(el('strong', '', euro(l.bedrag) + ' · ' + l.met), el('span', '', l.om + ' · ' + l.wie + ' · ' + l.n.map((n, i) => n ? n + '× ' + LOS[i][0].toLowerCase() : '').filter(Boolean).join(', ')));
-    const b = el('button', 'stil', 'Ongedaan'); b.type = 'button';
-    b.onclick = () => open_(euro(l.bedrag) + ' · ' + l.met, 'Losse verkoop van ' + l.om + ' ongedaan maken?', '', [['Ja, ongedaan maken', () => doe({ a: 'losweg', id: l.id }, () => {}, 'Losse verkoop')]]);
+    const b = el('button', 'stil', 'Ongedaan maken'); b.type = 'button';
+    b.onclick = () => open_(euro(l.bedrag) + ' · ' + l.met, 'Losse verkoop van ' + l.om + ' ongedaan maken?', '', [['Ja, ongedaan maken', () => doe({ a: 'losweg', id: l.id }, () => {}, 'Losse verkoop ongedaan maken', () => !winkel.los.some(x => x.id === l.id))]]);
     d.append(t, b); return d;
   }));
   if (!winkel.los.length) id('laatste').append(el('p', 'info', 'Nog niets verkocht.'));
@@ -239,7 +271,7 @@ function verkoopLos(met) {
   const s = losSom(); if (!losId) losId = nieuwId();
   const opdracht = { a: 'los', id: losId, n: [...mand], bedrag: s, met };
   open_('Losse verkoop', mand.map((n, i) => n ? n + '× ' + LOS[i][0].toLowerCase() : '').filter(Boolean).join(', '), euro(s),
-    [[met === 'Pin' ? 'Gepind' : 'Contant ontvangen', () => doe(opdracht, () => { mand = [0, 0, 0, 0]; losId = ''; }, 'Losse verkoop', () => winkel.los.some(l => l.id === opdracht.id))]]);
+    [[met === 'Pin' ? 'Gepind' : 'Contant ontvangen', () => doe(opdracht, () => { if (losId !== opdracht.id) return; if (String(mand) === String(opdracht.n)) mand = [0, 0, 0, 0]; losId = ''; }, 'Losse verkoop', () => winkel.los.some(l => l.id === opdracht.id))]]);
 }
 function open_(titel, wat, bedrag, knoppen, extra) {
   id('wie').textContent = titel; id('wat').textContent = wat; id('bedrag').textContent = bedrag;
@@ -251,8 +283,8 @@ function open_(titel, wat, bedrag, knoppen, extra) {
 async function doe(opdracht, gelukt, naamFout, toch) {
   if (bezig) return;
   bezig = true; versie++; id('keuzes').querySelectorAll('button').forEach(b => { b.disabled = true; }); id('wat').textContent = 'Opslaan…';
-  let m = '', onzeker = false;
-  try { await api(opdracht); gelukt(); }
+  let m = '', onzeker = false; const sleutelOp = opdracht.nr || opdracht.id;
+  try { await api(opdracht); gelukt(); open_staand.delete(sleutelOp); tekenOpslag(); }
   catch (e) {
     if (e.soort === 'code') { bezig = false; return vraagCode(e.message); }
     onzeker = !!e.net; if (e.soort === 'bestaat') losId = '';
@@ -261,12 +293,12 @@ async function doe(opdracht, gelukt, naamFout, toch) {
   bezig = false; id('vraag').close(); rust(); teken(); tekenLos();
   const gezien = await laad();
   if (onzeker && gezien && toch && toch()) { gelukt(); teken(); tekenLos(); m = ''; }
-  if (m) fout(m);
+  if (m && pas) { open_staand.set(sleutelOp, { m, toch: onzeker && toch, gelukt: opdracht.a === 'los' && gelukt }); tekenOpslag(); }
 }
 function vraag(r, aan) {
   const stuur = met => doe({ a: 'opgehaald', nr: r.nr, aan, met }, () => { r.op = aan; if (aan) id('zoek').value = ''; }, heet(r), () => rijen.some(x => x.nr === r.nr && x.op === aan));
   const knoppen = !aan ? [['Ja, ongedaan maken', () => stuur('')]] : r.betaald ? [['Meegegeven', () => stuur('')]] : [['Contant ontvangen', () => stuur('Contant')], ['Gepind', () => stuur('Pin')]];
-  open_(heet(r), r.nr + (aan ? '' : ' · weer op "niet opgehaald" zetten?'), !aan ? '' : r.betaald ? 'Al betaald' : euro(r.bedrag), knoppen, aan ? producten(r) : null);
+  open_(heet(r), r.nr + (aan ? '' : ' · weer op "niet opgehaald" zetten?'), !aan ? '' : r.betaald ? 'Betaald' : euro(r.bedrag), knoppen, aan ? producten(r) : null);
 }
 async function laad() {
   if (bezig || !pas) return;
@@ -274,8 +306,10 @@ async function laad() {
   try {
     const l = await api({ a: 'verkooplijst' });
     if (metPas !== pas || mijn !== versie) return;
-    rijen = l.rijen; winkel = l; id('werk').style.display = 'block'; teken(); tekenLos(); fout('');
-    id('stand').textContent = naam + ' · bijgewerkt om ' + new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+    rijen = l.rijen; winkel = l;
+    open_staand.forEach((x, k) => { if (x.toch && x.toch()) { if (x.gelukt) x.gelukt(); open_staand.delete(k); } }); tekenOpslag();
+    id('werk').style.display = 'block'; teken(); tekenLos(); fout('');
+    id('stand').textContent = naam + ' · bijgewerkt ' + new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
     return true;
   } catch (e) {
     if (metPas !== pas) return;

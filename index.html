@@ -7,58 +7,69 @@
 <meta name="referrer" content="no-referrer">
 <title>Bezorgen oliebollen</title>
 <style>
-:root{--ink:#1d2a30;--zacht:#5a6a72;--lijn:#d5dde1;--groen:#1c7a45;--rood:#b3261e}
+:root{--pap:#ececea;--krt:#fafaf7;--ink:#26252b;--zacht:#4a464d;--lijn:#c9c8c3;--merk:#1F3550;--groen:#125730;--rood:#A3141A}
 *{box-sizing:border-box}
-body{margin:0;background:#eef2f4;color:var(--ink);font:17px/1.4 system-ui,sans-serif}
-header{position:sticky;top:0;z-index:1;background:#263238;color:#fff;padding:12px 16px}
-h1{font-size:19px;margin:0}
-#stand{font-size:15px;color:#d3dde2}
+[hidden]{display:none!important}
+/* Grote letters, ruimte tussen woorden en regels, geen hoofdletterwoorden of schuine tekst: leest makkelijker bij dyslexie. */
+body{margin:0;background:var(--pap);color:var(--ink);font:20px/1.5 system-ui,sans-serif;letter-spacing:.03em;word-spacing:.12em;overflow-wrap:break-word}
+h1{font-size:25px;line-height:1.25;margin:0}
+h2{font-size:24px;line-height:1.3;margin:26px 0 10px}
+header{background:var(--merk);color:#fff;padding:10px 14px}
+#stand{font-size:18px;line-height:1.35;letter-spacing:.02em;word-spacing:.06em}
+button{font:inherit;letter-spacing:inherit;word-spacing:inherit;font-weight:700;min-height:56px;padding:6px 16px;border:2px solid var(--merk);border-radius:10px;background:var(--merk);color:#fff;cursor:pointer}
+button:disabled{opacity:.55}
+button.stil{background:var(--krt);color:var(--ink)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #0b57a4;outline-offset:3px}
+input:not([type=checkbox]){width:100%;height:58px;font:inherit;font-size:21px;letter-spacing:inherit;padding:0 14px;border:2px solid var(--zacht);border-radius:10px;background:#fffffe;color:var(--ink)}
+::placeholder{color:#5d5961;opacity:1}
+#login{background:var(--krt);border:1px solid var(--lijn);border-radius:12px;padding:18px;max-width:440px;margin:12px auto}
+#login label{display:block;font-weight:700;margin-bottom:8px}
+#login button{width:100%;margin-top:14px}
+/* Groen is goed, rood vraagt aandacht. Altijd met een teken erbij, voor wie de kleuren niet uit elkaar kan houden. */
+.geld{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;line-height:1.35;margin:12px 0}
+.ok{color:var(--groen)}.open,.waar{color:var(--rood)}
+.geld::before,.waar::before,.mis::before,.vakfout::before,.vakgoed::before{content:"";flex:none;width:28px;height:28px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3141A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3.5 L22 20.5 H2 Z M12 10 V14.5 M12 17 V17.8'/></svg>") center/contain no-repeat}
+.ok::before,.vakgoed::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23125730' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 21 A9 9 0 1 0 12 3 A9 9 0 1 0 12 21 M7.8 12.4 L10.8 15.4 L16.4 9.2'/></svg>")}
+.mis,.vakfout,.vakgoed{display:flex;align-items:flex-start;gap:10px;background:var(--krt);color:var(--rood);border:3px solid var(--rood);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:700;line-height:1.4}
+.vakgoed{color:var(--groen);border-color:var(--groen)}
+ul{list-style:none;margin:12px 0;padding:8px 0;border:solid var(--lijn);border-width:1px 0}
+li{display:flex;align-items:baseline;gap:8px}
+li b{flex:none;min-width:1.5em;font-size:25px;line-height:1.45}
+#uit{background:none;border:0;color:var(--zacht);font-weight:400;text-align:left;padding:0;margin-top:18px}
+dialog{border:0;border-radius:14px;padding:20px;width:min(94vw,460px);color:var(--ink);background:var(--krt)}
+dialog::backdrop{background:rgba(20,30,35,.6)}
+#wissel{display:flex;gap:8px;padding:12px 12px 0;max-width:1100px;margin:0 auto}
+#wissel a{flex:1;min-width:0;min-height:50px;display:flex;align-items:center;justify-content:center;border:1px solid var(--zacht);border-radius:10px;background:var(--krt);color:var(--ink);text-decoration:none;font-size:18px;letter-spacing:.02em;font-weight:600}
+#wissel a[aria-current]{background:var(--merk);border-color:var(--merk);color:#fff;font-weight:700}
+@media(max-width:350px){#wissel{gap:5px;padding-inline:8px}#wissel a{font-size:16px;letter-spacing:0}}
+header{position:sticky;top:0;z-index:1}
+#fout{display:none;margin:10px 0 2px;font-size:19px}
 main{max-width:620px;margin:0 auto;padding:12px 12px 48px}
-h2{font-size:16px;margin:24px 4px 8px;color:var(--zacht)}
-article{background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:14px;margin-bottom:12px}
-article.klaar{background:#f6f9f7}
-.adres{font-size:21px;font-weight:700;overflow-wrap:anywhere}
-.wie{color:var(--zacht);overflow-wrap:anywhere}
-ul{list-style:none;margin:10px 0;padding:10px 0;border:solid var(--lijn);border-width:1px 0}
-li b{display:inline-block;min-width:1.6em;font-size:19px}
-.geld{font-weight:700;margin:0 0 10px}
-.geld.open{color:var(--rood)}.geld.ok{color:var(--groen)}
-.letop{background:#fff4d6;border-radius:6px;padding:8px 10px;margin:0 0 10px}
-.links{display:flex;gap:18px;margin-bottom:6px}
-.links a{color:#0b57a4;padding:8px 0}
-label{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600;cursor:pointer}
-input{width:28px;height:28px;accent-color:var(--groen);flex:none}
-main{overflow-wrap:anywhere}
-.links a{min-width:0}
-.mis{background:var(--rood);color:#fff;border-radius:6px;padding:8px 10px;margin:0 0 6px;font-weight:600}
-#fout{position:sticky;top:78px;z-index:1;display:none;background:var(--rood);color:#fff;border-radius:8px;padding:12px;margin-bottom:12px}
-#login{display:none;background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:18px}
-#login label{display:block;min-height:0;margin-bottom:8px}
-#login input{width:100%;height:52px;font-size:24px;letter-spacing:2px;padding:0 12px;border:1px solid #8a9aa2;border-radius:8px}
-button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;border-radius:8px;background:var(--groen);color:#fff;cursor:pointer}
-#login button{width:100%;margin-top:12px}
-#login button:disabled{opacity:.6}
-#uit{display:none;background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0}
-.adres{display:block;width:100%;min-height:44px;padding:0;background:none;color:#0b57a4;text-align:left;text-decoration:underline;text-underline-offset:3px;border-radius:4px}
-.adres small{display:block;font-size:17px;font-weight:400}
-dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,400px);color:var(--ink)}
-dialog::backdrop{background:rgba(20,30,35,.55)}
+article{background:var(--krt);border:1px solid var(--lijn);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.adres{font-size:27px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+.adres small{display:block;font-size:20px;font-weight:400}
+.acties{display:flex;gap:10px;margin:12px 0}
+.acties>*{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:10px;border:2px solid var(--merk);border-radius:10px;background:var(--krt);color:var(--ink);font-weight:700;text-decoration:none;padding:6px 8px}
+.acties>*::before{content:"";flex:none;width:26px;height:26px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2326252B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 21 C8 16 6 13 6 10 A6 6 0 0 1 18 10 C18 13 16 16 12 21 Z M12 12 A2 2 0 1 0 12 8 A2 2 0 1 0 12 12'/></svg>") center/contain no-repeat}
+.acties>a::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2326252B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3.5 H9.5 L11 8 L8.8 9.8 A12 12 0 0 0 14.2 15.2 L16 13 L20.5 14.5 V18 A2.5 2.5 0 0 1 18 20.5 A14.5 14.5 0 0 1 3.5 6 A2.5 2.5 0 0 1 6 3.5 Z'/></svg>")}
+.wie{color:var(--zacht);overflow-wrap:anywhere}.wie span{display:block}
+.letop{border:2px solid var(--merk);border-radius:10px;padding:8px 12px;margin:0 0 12px;overflow-wrap:anywhere}
+.letop b{display:block}
+article label{display:flex;align-items:center;gap:14px;min-height:56px;font-weight:700;cursor:pointer}
+article input{width:34px;height:34px;accent-color:var(--groen);flex:none;margin:0}
+article label.aan{color:var(--groen)}
 dialog p{margin:0 0 12px;font-weight:700;overflow-wrap:anywhere}
-dialog a,dialog button{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:10px;border-radius:8px;font-weight:600;text-decoration:none}
-dialog a{background:#0b57a4;color:#fff}
-dialog button{background:#e4eaed;color:var(--ink)}
-#wissel{display:flex;gap:4px;background:#37474f;padding:6px 12px}
-#wissel[hidden]{display:none}
-#wissel a{flex:1;max-width:200px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#fff;text-decoration:none;font-size:16px;font-weight:600}
-#wissel a[aria-current]{background:#fff;color:#263238}
-#wissel a:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+dialog a,dialog button{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;margin-top:10px;border:2px solid var(--merk);border-radius:10px;font-weight:700;text-decoration:none}
+dialog a{background:var(--merk);color:#fff}
+dialog button{background:var(--krt);color:var(--ink)}
+#uit{display:none}
 @media print{#wissel{display:none!important}}
 </style>
 </head>
 <body>
-<header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div></header>
+<header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div><div id="fout" class="vakfout" role="alert"></div></header>
 <div id="wissel" role="navigation" aria-label="Pagina's" hidden></div>
-<main><div id="fout" role="alert"></div><form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
+<main><form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
 <dialog id="route" aria-labelledby="doel"><p id="doel"></p><div id="apps"></div><button type="button" id="sluit">Annuleren</button></dialog>
 <script>
 // De sleutel naar de gegevens staat alleen in de link, achter het #-teken.
@@ -127,10 +138,10 @@ function speciaal(e) {
 let rijen = [], bezig = 0, versie = 0;
 const wens = {}, mislukt = {}, beurten = {};
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
-const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
-function fout(m) { const f = document.getElementById('fout'); f.textContent = m || ''; f.style.display = m ? 'block' : 'none'; }
+const euro = n => '€\u00a0' + n.toFixed(2).replace('.', ',');
+function fout(m) { const f = document.getElementById('fout'); f.textContent = m || ''; f.style.display = m ? 'flex' : 'none'; }
 function vak(tekst, aan, uit, doe) {
-  const l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = aan; i.disabled = uit;
+  const l = el('label', aan ? 'aan' : ''), i = el('input'); i.type = 'checkbox'; i.checked = aan; i.disabled = uit;
   i.onchange = () => doe(i.checked); l.append(i, el('span', '', tekst)); return l;
 }
 // Kiezen met welke app je naar het adres rijdt.
@@ -152,47 +163,62 @@ function kiesRoute(r) {
 id('sluit').onclick = () => id('route').close();
 id('route').onclick = e => { if (e.target === id('route')) id('route').close(); };
 function kaart(r) {
-  const a = el('article', r.bezorgd ? 'klaar' : '');
-  const adresKnop = el('button', 'adres', r.straat); adresKnop.type = 'button'; adresKnop.append(el('small', '', r.plaats));
-  adresKnop.onclick = () => kiesRoute(r);
-  a.append(adresKnop, el('div', 'wie', r.naam && !r.bezorgd ? r.naam + ' · ' + r.nr : r.nr));
+  const a = el('article', af(r) ? 'klaar' : ''); a.dataset.nr = r.nr;
+  const waar = el('div', 'adres', r.straat); waar.append(el('small', '', r.plaats)); a.append(waar);
+  if (!af(r)) {
+    const acties = el('div', 'acties'), route = el('button', '', 'Route'); route.type = 'button'; route.onclick = () => kiesRoute(r); acties.append(route);
+    route.setAttribute('aria-label', 'Route naar ' + r.straat);
+    if (r.telefoon) {
+      const m = r.telefoon.replace(/[^\d+(]/g, '').split('(')[0], t = el('a', '', 'Bellen');
+      t.href = 'tel:' + (/^6\d{8}$/.test(m) ? '0' + m : m); t.title = r.telefoon.replace(/^=/, ''); t.setAttribute('aria-label', 'Bellen naar ' + t.title); acties.append(t);
+    }
+    a.append(acties);
+  }
+  const wie = el('div', 'wie'); if (r.naam && !af(r)) wie.append(el('span', '', r.naam)); wie.append(el('span', '', r.nr)); a.append(wie);
   const ul = el('ul');
   [['oliebollen', 'zak oliebollen', 'zakken oliebollen'], ['krentenbollen', 'zak krentenbollen', 'zakken krentenbollen'],
    ['beignets', 'appelbeignet', 'appelbeignets'], ['pinneke', 'pinneke', 'pinneke']].forEach(([k, een, meer]) => {
-    if (!r[k]) return; const li = el('li'); li.append(el('b', '', r[k]), ' ' + (r[k] === 1 ? een : meer)); ul.append(li);
+    if (!r[k]) return; const li = el('li'); li.append(el('b', '', r[k]), el('span', '', r[k] === 1 ? een : meer)); ul.append(li);
   });
   a.append(ul);
-  if (r.letop && !r.bezorgd) a.append(el('p', 'letop', r.letop));
-  a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Betaald' : 'Nog ontvangen: ' + euro(r.bedrag)));
-  const links = el('div', 'links');
-  if (r.telefoon && !r.bezorgd) {
-    const m = r.telefoon.replace(/[^\d+(]/g, '').split('(')[0];
-    const t = el('a', '', r.telefoon.replace(/^=/, '')); t.href = 'tel:' + (/^6\d{8}$/.test(m) ? '0' + m : m); links.append(t);
-  }
-  if (links.childNodes.length) a.append(links);
-  if (mislukt[r.nr + 'bezorgd'] || mislukt[r.nr + 'betaald']) a.append(el('p', 'mis', 'Niet opgeslagen. Probeer het vinkje opnieuw zodra je bereik hebt.'));
+  if (r.letop && !af(r)) { const p = el('p', 'letop'); p.append(el('b', '', 'Let op'), r.letop); a.append(p); }
+  a.append(el('p', 'geld ' + (r.betaald ? 'ok' : 'open'), r.betaald ? 'Betaald' : 'Nog betalen: ' + euro(r.bedrag)));
+  if (mislukt[r.nr + 'bezorgd'] || mislukt[r.nr + 'betaald']) a.append(el('p', 'mis', [mislukt[r.nr + 'bezorgd'] && 'Bezorgd', mislukt[r.nr + 'betaald'] && 'Geld'].filter(Boolean).join(' en ') + ' niet opgeslagen'));
   a.append(vak('Bezorgd', r.bezorgd, false, v => zet(r.nr, 'bezorgd', v)));
   if (!r.betaald || r.terug) a.append(vak('Contant ontvangen (' + euro(r.bedrag) + ')', r.betaald, false, v => zet(r.nr, 'betaald', v)));
   return a;
 }
+// Een adres blijft op zijn plek tot het bezorgd én betaald is. Anders schuift het volgende adres
+// onder je vinger en komt het geld bij de verkeerde klant.
+const af = r => r.bezorgd && r.betaald;
+// Houdt het adres dat je bekijkt op dezelfde hoogte als er boven iets verandert.
+function opPlek(doe) {
+  const boven = document.querySelector('header').getBoundingClientRect().bottom, stand = () => [...document.querySelectorAll('article')].map(a => ({ k: a.dataset.nr + a.className, y: a.getBoundingClientRect().top, e: a.getBoundingClientRect().bottom }));
+  const was = stand().filter(a => a.e > boven + 1), voor = plaatsen(); doe();
+  const nu = stand(), anker = scrollY > 0 && was.find(a => nu.some(b => b.k === a.k));
+  if (anker) scrollBy(0, nu.find(b => b.k === anker.k).y - anker.y);
+  if (voor && voor !== plaatsen()) rust();
+}
+// Waar elke kaart op het scherm staat: verschuift er iets, dan telt een tik vlak daarna niet mee.
+const plaatsen = () => [...document.querySelectorAll('article')].map(a => a.dataset.nr + Math.round(a.getBoundingClientRect().top)).join();
 function teken() {
-  const open = rijen.filter(r => !r.bezorgd), klaar = rijen.filter(r => r.bezorgd);
+  const open = rijen.filter(r => !af(r)), klaar = rijen.filter(af);
   const d = document.getElementById('lijst'); d.replaceChildren();
   if (!rijen.length) d.append(el('p', '', 'Er staan nog geen bezorgingen in de lijst.'));
   open.forEach(r => d.append(kaart(r)));
-  if (klaar.length) { d.append(el('h2', '', 'Bezorgd (' + klaar.length + ')')); klaar.forEach(r => d.append(kaart(r))); }
-  document.getElementById('stand').textContent = (naam ? naam + ' · ' : '') + klaar.length + ' van ' + rijen.length + ' bezorgd';
+  if (klaar.length) { d.append(el('h2', '', 'Klaar (' + klaar.length + ')')); klaar.forEach(r => d.append(kaart(r))); }
+  document.getElementById('stand').textContent = (naam ? naam + ' · ' : '') + rijen.filter(r => r.bezorgd).length + ' van ' + rijen.length + ' bezorgd';
 }
 function stuur(nr, veld, v) {
   bezig++; versie++;
   const k = nr + veld, beurt = beurten[k] = (beurten[k] || 0) + 1; // alleen het laatste vinkje telt
-  api({ a: veld, nr, aan: v }).then(() => { bezig--; if (beurt === beurten[k]) { delete mislukt[k]; melding(); } }, e => {
+  api({ a: veld, nr, aan: v }).then(() => { bezig--; if (beurt === beurten[k]) { delete mislukt[k]; opPlek(melding); } }, e => {
     bezig--; if (e.soort && speciaal(e)) return;
     if (beurt !== beurten[k]) return;
     delete wens[k];
     // Zet het vinkje zichtbaar terug, zodat niemand denkt dat het is opgeslagen.
     const r = rijen.find(x => x.nr === nr); if (r) { r[veld] = !v; if (veld === 'betaald') r.terug = !v; }
-    mislukt[nr + veld] = { nr, veld, v, m: e.message }; teken(); melding(); laad();
+    mislukt[nr + veld] = { nr, veld, v, m: e.message }; opPlek(() => { teken(); melding(); }); laad();
   });
 }
 function zet(nr, veld, v) {
@@ -205,7 +231,7 @@ function zet(nr, veld, v) {
 let ladenFout = '';
 function melding() {
   const l = Object.values(mislukt).map(x => x.nr + ' (' + (x.veld === 'bezorgd' ? 'bezorgd' : 'geld') + ')');
-  fout([l.length ? 'NIET opgeslagen: ' + l.join(', ') + '. Probeer het vinkje opnieuw zodra je bereik hebt.' : '', ladenFout ? 'Lijst laden lukt niet. ' + ladenFout : ''].filter(Boolean).join(' '));
+  fout(l.length ? 'Niet opgeslagen: ' + l.join(', ') + '. Zet het vinkje opnieuw als je bereik hebt.' : ladenFout ? 'Lijst laden lukt niet. ' + ladenFout : '');
 }
 function laadfout(aan, m) { ladenFout = aan ? m : ''; melding(); }
 function laad() {
@@ -223,8 +249,10 @@ function laad() {
     if (!l.length && rijen.length) return; // lijst wordt net ververst
     // Was het vinkje toch opgeslagen, dan vervalt de melding.
     Object.keys(mislukt).forEach(k => { const w = mislukt[k], r = l.find(x => x.nr === w.nr); if (r && r[w.veld] === w.v) delete mislukt[k]; });
-    rijen = l; teken(); laadfout(false);
-  }).catch(e => { if (metPas === pas && !speciaal(e)) laadfout(true, e.message); });
+    // De server stuurt na bezorging geen naam, telefoon en opmerking meer. Tot er betaald is blijven die hier staan.
+    l.forEach(r => { const o = r.bezorgd && !r.betaald && rijen.find(x => x.nr === r.nr); if (o) ['naam', 'telefoon', 'letop'].forEach(v => { r[v] = r[v] || o[v]; }); });
+    opPlek(() => { rijen = l; teken(); laadfout(false); });
+  }).catch(e => { if (metPas === pas && !speciaal(e)) opPlek(() => laadfout(true, e.message)); });
 }
 if (geldig) {
   id('login').addEventListener('submit', async e => {
