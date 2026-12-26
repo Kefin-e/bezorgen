@@ -40,7 +40,7 @@ button{font:inherit;font-weight:600;min-height:48px;padding:0 18px;border:0;bord
 </head>
 <body>
 <header><h1>Bezorgen oliebollen</h1><div id="stand">Laden…</div></header>
-<main><div id="fout" role="alert"></div><form id="login"><label for="code">Jouw code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" required><button>Verder</button></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
+<main><div id="fout" role="alert"></div><form id="login"><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></form><div id="lijst"></div><button id="uit" type="button">Afmelden op deze telefoon</button></main>
 <script>
 // De sleutel naar de gegevens staat alleen in de link, achter het #-teken.
 const sleutel = location.hash.slice(1);
