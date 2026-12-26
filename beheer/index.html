@@ -48,6 +48,9 @@ td.l{text-align:left}
 .groot div{background:#eef2f4;border-radius:8px;padding:12px}
 .groot b{display:block;font-size:26px;line-height:1.2}
 .rood{color:var(--rood)}
+#loglijst{overflow-wrap:anywhere}
+.logregel{border-bottom:1px solid var(--lijn);padding:9px 0}
+.logregel span{display:block;color:var(--zacht);font-size:15px;font-variant-numeric:tabular-nums}
 #linklijst h3:first-child{margin-top:8px}
 .link{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--lijn);padding:6px 0}
 .link a{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;color:var(--blauw);font-weight:600}
@@ -93,6 +96,9 @@ main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
 <div class="twee" id="pAantal"></div><p id="pSom" style="font-size:24px;font-weight:700;margin:16px 0 0"></p>
 <label for="pBet">Betaling</label><select id="pBet"><option>Contant</option><option>Pinnen</option><option>Digitaal</option></select><label class="vink"><input type="checkbox" id="pBetaald"> Al betaald</label><button>Bestelling opslaan</button></form></section>
 <section id="t-voorraad" hidden><h2>Voorraad en prijzen</h2><p class="zacht">Vul in hoeveel er is gebakken. De verkopers zien dan wat ze los kunnen verkopen zonder aan de bestellingen te komen. Leeg laten mag.</p><form id="fVoorraad"><div class="rol"><table><thead><tr><th>Product</th><th>Gebakken</th><th>Prijs (€)</th><th>Nog vrij</th></tr></thead><tbody id="vRijen"></tbody></table></div><button>Opslaan</button></form></section>
+<section id="t-log" hidden><h2>Logboek</h2><p class="zacht">Wat er via de site is ingevoerd, nieuwste bovenaan. Aanpassingen die iemand in de spreadsheet zelf doet staan hier niet in.</p>
+<div class="twee"><div><label for="gWie">Wie</label><select id="gWie"><option value="">Iedereen</option></select></div><div><label for="gZoek">Zoek</label><input id="gZoek" type="search" autocomplete="off" placeholder="Bestelnummer, kosten, pin…"></div></div>
+<p class="zacht" id="gAantal" style="margin:14px 0 0"></p><div id="loglijst"></div></section>
 <section id="t-links" hidden><h2>Links</h2><p class="zacht">Aanvullen of wijzigen kan in de spreadsheet, tabblad Links.</p><div id="linklijst"></div></section>
 </div>
 <button id="uit" type="button" hidden>Afmelden op dit apparaat</button>
@@ -103,7 +109,7 @@ const adres = 'https://script.google.com/macros/s/' + sleutel + '/exec';
 const id = x => document.getElementById(x);
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined && x !== null) e.textContent = x; return e; };
 const euro = n => (n < 0 ? '−\u00a0€\u00a0' : '€\u00a0') + Math.abs(n).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const TABS = [['overzicht', 'Overzicht'], ['kas', 'Kas'], ['kosten', 'Kosten'], ['papier', 'Papieren bestelling'], ['voorraad', 'Voorraad'], ['links', 'Links']];
+const TABS = [['overzicht', 'Overzicht'], ['kas', 'Kas'], ['kosten', 'Kosten'], ['papier', 'Papieren bestelling'], ['voorraad', 'Voorraad'], ['log', 'Logboek'], ['links', 'Links']];
 let pas = '', naam = '', o = null, bezig = false, ids = {};
 try { pas = localStorage.getItem('bpas') || ''; naam = localStorage.getItem('bnaam') || ''; } catch (e) {}
 async function api(opdracht) {
@@ -134,7 +140,7 @@ function wissel() {
 }
 function bewaar(p, n) { if (!p && pas) try { ['', 'v'].forEach(k => { if (localStorage.getItem(k + 'pas') === pas) { localStorage.removeItem(k + 'pas'); localStorage.removeItem(k + 'naam'); } }); } catch (e) {} pas = p; naam = n; try { if (p) { localStorage.setItem('bpas', p); localStorage.setItem('bnaam', n); } else { localStorage.removeItem('bpas'); localStorage.removeItem('bnaam'); } } catch (e) {} wissel(); }
 function toon(aan) { id('login').hidden = aan; id('werk').hidden = !aan || !o; id('ververs').hidden = id('uit').hidden = !aan; }
-function vraagCode(m) { bewaar('', ''); o = null; toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
+function vraagCode(m) { bewaar('', ''); o = logboek = null; toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
 // 1.234,56 en 1234.56 worden allebei goed gelezen; leeg blijft leeg.
 function getal(t) {
   t = String(t).trim().replace(/[€\s]/g, ''); if (!t) return '';
@@ -194,6 +200,22 @@ function kopieerOud(t) {
   let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
   v.remove(); return ok;
 }
+let logboek = null;
+function tekenLog() {
+  if (!logboek) return;
+  const w = id('gWie').value, z = id('gZoek').value.trim().toLowerCase();
+  const l = logboek.regels.filter(r => (!w || r.wie === w) && (!z || (r.nr + ' ' + r.wat + ' ' + r.wie + ' ' + r.t).toLowerCase().includes(z)));
+  id('gAantal').textContent = l.length + (l.length === 1 ? ' regel' : ' regels') + (logboek.totaal > logboek.regels.length ? ' (de laatste ' + logboek.regels.length + ' van ' + logboek.totaal + '; ouder staat in tabblad Bezorglog)' : '');
+  id('loglijst').replaceChildren(...l.map(r => { const d = el('div', 'logregel'); d.append(el('span', '', r.t + ' · ' + r.wie), el('strong', '', (r.nr ? r.nr + ': ' : '') + r.wat)); return d; }));
+}
+async function laadLog(stil) {
+  if (!logboek) id('gAantal').textContent = 'Laden…';
+  try { logboek = await api({ a: 'log' }); } catch (e) { if (e.soort === 'code') return vraagCode(e.message); id('gAantal').textContent = ''; if (!stil) meld('fout', e.message); return; }
+  const k = id('gWie'), was = k.value, namen = [...new Set(logboek.regels.map(r => r.wie))].sort();
+  if (was && !namen.includes(was)) namen.push(was);
+  k.replaceChildren(...[['', 'Iedereen'], ...namen.map(n => [n, n])].map(([v, t]) => { const o = el('option', '', t); o.value = v; return o; })); k.value = was;
+  tekenLog();
+}
 async function laadLinks() {
   const L = id('linklijst'); if (!L.children.length) L.append(el('p', 'zacht', 'Laden…'));
   let l; try { l = await api({ a: 'links' }); } catch (e) { if (e.soort === 'code') return vraagCode(e.message); L.replaceChildren(); return meld('fout', e.message); }
@@ -229,7 +251,7 @@ const aantallen = () => o.producten.map((p, i) => Number(id('pN' + i).value) || 
 function papierSom() { if (o) id('pSom').textContent = 'Totaal ' + euro(aantallen().reduce((s, n, i) => s + n * (o.producten[i].prijs || 0), 0)); }
 function papierVelden() { const b = id('pLev').value === 'Bezorgen'; id('pAdresblok').hidden = !b; id('pTijdblok').hidden = b; id('pAdres').required = id('pPlaats').required = b; }
 if (/^[\w-]{40,120}$/.test(sleutel)) {
-  TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); if (k === 'links') laadLinks(); else laad(true); }; id('menu').append(b); });
+  TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); if (k === 'links') laadLinks(); else if (k === 'log') laadLog(); else laad(true); }; id('menu').append(b); });
   kiesTab('overzicht');
   ['10', '11', '12', '13', '14', '15'].forEach(u => { const t = u + ':00 - ' + (Number(u) + 1) + ':00', p = el('option', '', t); p.value = t; id('pTijd').append(p); });
   ['Zakken oliebollen', 'Zakken krentenbollen', 'Appelbeignets', 'Pinneke'].forEach((t, i) => { const d = el('div'), l = el('label', '', t), n = el('input'); n.id = 'pN' + i; l.htmlFor = n.id; n.type = 'number'; n.min = 0; n.max = 200; n.step = 1; n.inputMode = 'numeric'; n.placeholder = '0'; n.oninput = papierSom; d.append(l, n); id('pAantal').append(d); });
@@ -261,8 +283,9 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
     if (mis) return meld('fout', 'Vul alleen getallen in.'); sla({ a: 'kaszet', w }, 'Voorraad en prijzen opgeslagen.', e.submitter);
   };
   id('druk').onclick = async () => { await laad(); if (o) print(); };
-  id('ververs').onclick = () => laad(); id('uit').onclick = () => vraagCode();
-  setInterval(() => { if (!document.hidden && pas && !bezig) laad(true); }, 60000);
+  id('gWie').onchange = id('gZoek').oninput = tekenLog;
+  id('ververs').onclick = () => { laad(); if (!id('t-log').hidden) laadLog(); }; id('uit').onclick = () => vraagCode();
+  setInterval(() => { if (!document.hidden && pas && !bezig) { laad(true); if (!id('t-log').hidden) laadLog(true); } }, 60000);
   if (pas) laad(); else vraagCode();
 } else id('stand').textContent = 'Deze link is niet compleet.';
 addEventListener('hashchange', () => location.reload());
