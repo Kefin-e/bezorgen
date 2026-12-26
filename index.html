@@ -125,7 +125,7 @@ function speciaal(e) {
   return false;
 }
 let rijen = [], bezig = 0, versie = 0;
-const wens = {}, mislukt = {};
+const wens = {}, mislukt = {}, beurten = {};
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
 const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
 function fout(m) { const f = document.getElementById('fout'); f.textContent = m || ''; f.style.display = m ? 'block' : 'none'; }
@@ -147,7 +147,7 @@ function kiesRoute(r) {
     if (url.startsWith('https')) { a.target = '_blank'; a.rel = 'noreferrer'; }
     a.onclick = () => id('route').close(); return a;
   }));
-  id('route').showModal();
+  rust(); id('route').showModal();
 }
 id('sluit').onclick = () => id('route').close();
 id('route').onclick = e => { if (e.target === id('route')) id('route').close(); };
@@ -185,9 +185,11 @@ function teken() {
 }
 function stuur(nr, veld, v) {
   bezig++; versie++;
-  api({ a: veld, nr, aan: v }).then(() => { bezig--; delete mislukt[nr + veld]; melding(); }, e => {
-    bezig--; delete wens[nr + veld];
-    if (speciaal(e)) return;
+  const k = nr + veld, beurt = beurten[k] = (beurten[k] || 0) + 1; // alleen het laatste vinkje telt
+  api({ a: veld, nr, aan: v }).then(() => { bezig--; if (beurt === beurten[k]) { delete mislukt[k]; melding(); } }, e => {
+    bezig--; if (e.soort && speciaal(e)) return;
+    if (beurt !== beurten[k]) return;
+    delete wens[k];
     // Zet het vinkje zichtbaar terug, zodat niemand denkt dat het is opgeslagen.
     const r = rijen.find(x => x.nr === nr); if (r) { r[veld] = !v; if (veld === 'betaald') r.terug = !v; }
     mislukt[nr + veld] = { nr, veld, v, m: e.message }; teken(); melding(); laad();

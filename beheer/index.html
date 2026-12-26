@@ -130,8 +130,8 @@ async function api(opdracht) {
     if (d.fout) { const f = new Error(d.fout); f.soort = d.soort; throw f; }
     return d.ok;
   } catch (e) {
-    if (e.name === 'AbortError') throw new Error('Het duurde te lang. Probeer het opnieuw.');
-    if (e instanceof TypeError || e instanceof SyntaxError) throw new Error('Geen verbinding. Probeer het opnieuw.');
+    if (e.name === 'AbortError') throw Object.assign(new Error('Het duurde te lang.'), { net: true });
+    if (e instanceof TypeError || e instanceof SyntaxError) throw Object.assign(new Error('Geen verbinding.'), { net: true });
     throw e;
   } finally { clearTimeout(t); }
 }
@@ -192,7 +192,7 @@ function teken() {
   R.append(tabel(['Ontvangen door', 'Contant', 'Pin', 'Bank'], o.personen.map(p => [p.naam, euro(p.Contant), euro(p.Pin), euro(p.Bank)]), ['Totaal', euro(o.geld.Contant), euro(o.geld.Pin), euro(o.geld.Bank)]));
   R.append(el('h3', '', 'Kosten'), o.kosten.length ? tabel(['Omschrijving', 'Datum', 'Betaald uit', 'Bedrag'], o.kosten.map(k => [k.wat, datumNl(k.datum), k.uit, euro(k.bedrag)]), ['Totaal', '', '', euro(o.kostenTotaal)]) : el('p', 'zacht', 'Nog geen kosten ingevuld.'));
   R.append(el('h3', '', 'Kas'), kasTabel());
-  if (!id('fKas').dataset.vuil) { id('kStart').value = invoer(o.start); id('kEind').value = invoer(o.geteld); id('kPin').value = invoer(o.pinRabo); }
+  if (!id('fKas').dataset.vuil) [['kStart', o.start], ['kEind', o.geteld], ['kPin', o.pinRabo]].forEach(([v, w]) => { id(v).value = id(v).dataset.was = invoer(w); });
   id('kasstand').replaceChildren(el('h3', '', 'Stand nu'), kasTabel());
   id('kostenlijst').replaceChildren(...(o.kosten.length ? [el('h3', '', 'Ingevoerd'), tabel(['Omschrijving', 'Betaald uit', 'Bedrag', ''], o.kosten.map(k => {
     const b = el('button', 'stil', 'Weg'); b.type = 'button'; b.setAttribute('aria-label', k.wat + ' verwijderen');
@@ -200,7 +200,7 @@ function teken() {
     return [k.wat, k.uit, euro(k.bedrag), b];
   }), ['Totaal', '', euro(o.kostenTotaal), ''])] : []));
   if (!id('fVoorraad').dataset.vuil) id('vRijen').replaceChildren(...P.map((p, i) => {
-    const tr = el('tr'), veld = (k, w, l) => { const n = el('input'); n.id = k + i; n.inputMode = 'decimal'; n.autocomplete = 'off'; n.value = invoer(w); n.setAttribute('aria-label', l + ' ' + p.naam); n.style.minWidth = '74px'; const td = el('td'); td.append(n); return td; };
+    const tr = el('tr'), veld = (k, w, l) => { const n = el('input'); n.id = k + i; n.inputMode = 'decimal'; n.autocomplete = 'off'; n.value = n.dataset.was = invoer(w); n.setAttribute('aria-label', l + ' ' + p.naam); n.style.minWidth = '74px'; const td = el('td'); td.append(n); return td; };
     const vrij = p.voorraad === null ? null : p.voorraad - p.besteld - p.los;
     tr.append(el('td', '', p.naam), veld('vA', p.voorraad, 'Gebakken'), veld('vP', p.prijs, 'Prijs'), el('td', vrij < 0 ? 'rood' : '', vrij === null ? '–' : vrij)); return tr;
   }));
@@ -259,9 +259,11 @@ async function sla(opdracht, goed, knop, na) {
   if (bezig) return;
   bezig = true; const t = knop && knop.textContent; if (knop) { knop.disabled = true; knop.textContent = 'Opslaan…'; }
   try { const d = await api(opdracht); if (document.activeElement) document.activeElement.blur(); if (na) na(); await laad(true); meld('goed', typeof goed === 'function' ? goed(d) : goed); }
-  catch (e) { if (e.soort === 'code') vraagCode(e.message); else { if (e.soort === 'bestaat') { ids = {}; await laad(true); } meld('fout', e.soort ? e.message : 'Niet zeker opgeslagen. ' + e.message + ' Druk zonder iets te wijzigen nog eens op opslaan: dubbel invoeren kan dan niet.'); } }
+  catch (e) { if (e.soort === 'code') vraagCode(e.message); else { if (e.soort === 'bestaat') { ids = {}; await laad(true); } meld('fout', !e.net ? (e.soort ? '' : 'Niet opgeslagen. ') + e.message : 'Niet zeker opgeslagen. ' + e.message + ' Druk zonder iets te wijzigen nog eens op opslaan: dubbel invoeren kan dan niet.'); } }
   bezig = false; if (knop) { knop.disabled = false; knop.textContent = t; }
 }
+// Alleen wat hier echt is aangepast, anders overschrijf je wat een ander intussen opsloeg.
+const gewijzigd = l => Object.fromEntries(l.filter(([v]) => id(v).value !== id(v).dataset.was).map(([, n, w]) => [n, w]));
 const aantallen = () => o.producten.map((p, i) => Number(id('pN' + i).value) || 0);
 function papierSom() { if (o) id('pSom').textContent = 'Totaal ' + euro(aantallen().reduce((s, n, i) => s + n * (o.producten[i].prijs || 0), 0)); }
 function papierVelden() { const b = id('pLev').value === 'Bezorgen'; id('pAdresblok').hidden = !b; id('pTijdblok').hidden = b; id('pAdres').required = id('pPlaats').required = b; }
@@ -281,7 +283,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   id('fKas').onsubmit = e => {
     e.preventDefault(); const a = getal(id('kStart').value), b = getal(id('kEind').value), c = getal(id('kPin').value);
     if (Number.isNaN(a) || Number.isNaN(b) || Number.isNaN(c)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 150 of 150,50.');
-    sla({ a: 'kaszet', w: { 'Startbedrag contant': a, 'Geteld aan het einde': b, 'Pin volgens Rabo': c } }, 'Kas opgeslagen.', e.submitter, () => { delete id('fKas').dataset.vuil; });
+    sla({ a: 'kaszet', w: gewijzigd([['kStart', 'Startbedrag contant', a], ['kEind', 'Geteld aan het einde', b], ['kPin', 'Pin volgens Rabo', c]]) }, 'Kas opgeslagen.', e.submitter, () => { delete id('fKas').dataset.vuil; });
   };
   id('fKosten').onsubmit = e => {
     e.preventDefault(); const b = getal(id('cBedrag').value); if (!(b > 0)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 24,95.');
@@ -295,9 +297,9 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
       d => 'Opgeslagen als ' + d.nr + '. Schrijf dit nummer op het papier.', e.submitter, () => { ids.p = ''; id('fPapier').reset(); papierVelden(); papierSom(); });
   };
   id('fVoorraad').onsubmit = e => {
-    e.preventDefault(); const w = {}; let mis = false;
-    o.producten.forEach((p, i) => { const a = getal(id('vA' + i).value), b = getal(id('vP' + i).value); if (Number.isNaN(a) || Number.isNaN(b)) mis = true; w['Voorraad ' + p.naam] = a; w['Prijs ' + p.naam] = b; });
-    if (mis) return meld('fout', 'Vul alleen getallen in.'); sla({ a: 'kaszet', w }, 'Voorraad en prijzen opgeslagen.', e.submitter, () => { delete id('fVoorraad').dataset.vuil; });
+    e.preventDefault(); const w = []; let mis = false;
+    o.producten.forEach((p, i) => { const a = getal(id('vA' + i).value), b = getal(id('vP' + i).value); if (Number.isNaN(a) || Number.isNaN(b)) mis = true; w.push(['vA' + i, 'Voorraad ' + p.naam, a], ['vP' + i, 'Prijs ' + p.naam, b]); });
+    if (mis) return meld('fout', 'Vul alleen getallen in.'); sla({ a: 'kaszet', w: gewijzigd(w) }, 'Voorraad en prijzen opgeslagen.', e.submitter, () => { delete id('fVoorraad').dataset.vuil; });
   };
   id('druk').onclick = async () => { await laad(); if (o) print(); };
   id('gWie').onchange = id('gZoek').oninput = tekenLog;

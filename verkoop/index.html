@@ -127,8 +127,8 @@ async function api(opdracht) {
     if (d.fout) { const f = new Error(d.fout); f.soort = d.soort; throw f; }
     return d.ok;
   } catch (e) {
-    if (e.name === 'AbortError') throw new Error('Het duurde te lang.');
-    if (e instanceof TypeError || e instanceof SyntaxError) throw new Error('Geen verbinding.');
+    if (e.name === 'AbortError') throw Object.assign(new Error('Het duurde te lang.'), { net: true });
+    if (e instanceof TypeError || e instanceof SyntaxError) throw Object.assign(new Error('Geen verbinding.'), { net: true });
     throw e;
   } finally { clearTimeout(t); }
 }
@@ -255,8 +255,8 @@ async function doe(opdracht, gelukt, naamFout, toch) {
   try { await api(opdracht); gelukt(); }
   catch (e) {
     if (e.soort === 'code') { bezig = false; return vraagCode(e.message); }
-    onzeker = !e.soort; if (e.soort === 'bestaat') losId = '';
-    m = naamFout + ': ' + (e.soort ? e.message : 'waarschijnlijk niet opgeslagen. ' + e.message + ' Controleer eerst de lijst voor je het opnieuw invoert.');
+    onzeker = !!e.net; if (e.soort === 'bestaat') losId = '';
+    m = naamFout + ': ' + (!e.net ? e.message : 'waarschijnlijk niet opgeslagen. ' + e.message + ' Controleer eerst de lijst voor je het opnieuw invoert.');
   }
   bezig = false; id('vraag').close(); rust(); teken(); tekenLos();
   const gezien = await laad();
