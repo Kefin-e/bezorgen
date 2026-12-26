@@ -56,13 +56,14 @@ td.l{text-align:left}
 .link a{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;color:var(--blauw);font-weight:600}
 .link a span{display:inline-block;text-decoration:none;color:var(--zacht);font-size:15px;font-weight:400}
 .link button{flex:none;min-height:44px;padding:0 14px}
+.naast>*+*{margin-top:14px}
 td button{min-height:40px;padding:0 12px}
 #uit{background:none;color:var(--zacht);font-weight:400;text-decoration:underline;padding:0;margin-top:20px}
 @media(max-width:560px){section{padding:14px}th,td{padding:7px 5px;font-size:15px}th{font-size:14px}}
 @media print{
 body{background:#fff;font-size:11pt}header,nav,#fout,#goed,#uit,.nietdruk{display:none!important}
 main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
-.groot{margin:8px 0}.groot div{border:1px solid #999;background:#fff;padding:7px 10px}.groot b{font-size:16pt}h3{margin:13px 0 2px}p{margin:0 0 6px}table{font-size:10pt}th,td{padding:3px 6px}th{font-size:9pt}tr,.groot{break-inside:avoid}h3{break-after:avoid}
+.naast{display:flex;gap:28px;break-inside:avoid}.naast>*{flex:1}.naast>*+*{margin-top:0}.groot{margin:8px 0}.groot div{border:1px solid #999;background:#fff;padding:7px 10px}.groot b{font-size:16pt}h3{margin:13px 0 2px}p{margin:0 0 6px}table{font-size:10pt}th,td{padding:3px 6px}th{font-size:9pt}tr,.groot{break-inside:avoid}h3{break-after:avoid}
 }
 #wissel{display:flex;gap:4px;background:#37474f;padding:6px 12px}
 #wissel[hidden]{display:none}
@@ -83,7 +84,7 @@ main{max-width:none;padding:0}section{border:0;padding:0}.rol{overflow:visible}
 <section id="t-overzicht"><h2>Afrekening oliebollenactie 2026</h2><p class="zacht" id="gemaakt"></p><div id="rapport"></div>
 <button type="button" id="druk" class="nietdruk" style="width:100%;margin-top:22px">Uitdraaien of opslaan als PDF</button></section>
 <section id="t-kas" hidden><h2>Kas</h2><p class="zacht">Vul vóór de start in hoeveel wisselgeld er in de kas zit. Tel aan het einde al het contante geld, ook dat van de bezorgers.</p>
-<form id="fKas"><label for="kStart">Startbedrag contant (€)</label><input id="kStart" inputmode="decimal" autocomplete="off"><label for="kEind">Geteld aan het einde (€)</label><input id="kEind" inputmode="decimal" autocomplete="off"><button>Opslaan</button></form><div id="kasstand"></div></section>
+<form id="fKas"><label for="kStart">Startbedrag contant (€)</label><input id="kStart" inputmode="decimal" autocomplete="off"><label for="kEind">Geteld aan het einde (€)</label><input id="kEind" inputmode="decimal" autocomplete="off"><label for="kPin">Pin volgens Rabo (€)</label><input id="kPin" inputmode="decimal" autocomplete="off" aria-describedby="kPinUitleg"><p class="zacht" id="kPinUitleg" style="margin:6px 0 0">Alleen het totaal van de telefoon bij de oliebollen, zonder de bierverkoop. <a href="https://bankieren.rabobank.nl/smartpay/self-service/" target="_blank" rel="noopener noreferrer">Open het Rabo-dashboard</a></p><button>Opslaan</button></form><div id="kasstand"></div></section>
 <section id="t-kosten" hidden><h2>Kosten</h2><form id="fKosten"><label for="cWat">Waarvoor</label><input id="cWat" maxlength="120" placeholder="Bijvoorbeeld bakmeel" autocomplete="off" required>
 <div class="twee"><div><label for="cBedrag">Bedrag (€)</label><input id="cBedrag" inputmode="decimal" autocomplete="off" required></div><div><label for="cDatum">Datum</label><input id="cDatum" type="date" required></div></div>
 <label for="cUit">Betaald uit</label><select id="cUit"><option>Contant uit de kas</option><option>Bank</option><option>Voorgeschoten</option></select><button>Kosten toevoegen</button></form><div id="kostenlijst"></div></section>
@@ -162,7 +163,9 @@ function kasTabel() {
   const r = [['Startbedrag', o.start === null ? 'niet ingevuld' : euro(o.start)], ['Contant ontvangen', euro(o.geld.Contant)], ['Kosten contant uit de kas', euro(-o.kostenKas || 0)]];
   const t = tabel(['Contante kas', ''], r, ['Hoort in de kas te zitten', euro(o.kasVerwacht)]), tb = t.querySelector('tbody');
   [['Geteld', o.geteld === null ? 'niet ingevuld' : euro(o.geteld)], ['Verschil', o.kasVerschil === null ? '–' : euro(o.kasVerschil)]].forEach(([a, b], i) => { const tr = el('tr'); tr.append(el('td', '', a), el('td', i && o.kasVerschil ? 'rood' : '', b)); tb.append(tr); });
-  return t;
+  const p = tabel(['Pin', ''], [['Gepind volgens deze site', euro(o.geld.Pin)], ['Gepind volgens Rabo', o.pinRabo == null ? 'niet ingevuld' : euro(o.pinRabo)], ['Verschil', o.pinVerschil == null ? '–' : euro(o.pinVerschil)]]);
+  if (o.pinVerschil) p.querySelector('tr:last-child td:last-child').className = 'rood';
+  const d = el('div', 'naast'); d.append(t, p); return d;
 }
 function teken() {
   id('gemaakt').textContent = 'B.C. De Leutige Bouwers · opgemaakt op ' + new Date().toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short' });
@@ -179,7 +182,7 @@ function teken() {
   R.append(tabel(['Ontvangen door', 'Contant', 'Pin', 'Bank'], o.personen.map(p => [p.naam, euro(p.Contant), euro(p.Pin), euro(p.Bank)]), ['Totaal', euro(o.geld.Contant), euro(o.geld.Pin), euro(o.geld.Bank)]));
   R.append(el('h3', '', 'Kosten'), o.kosten.length ? tabel(['Omschrijving', 'Datum', 'Betaald uit', 'Bedrag'], o.kosten.map(k => [k.wat, datumNl(k.datum), k.uit, euro(k.bedrag)]), ['Totaal', '', '', euro(o.kostenTotaal)]) : el('p', 'zacht', 'Nog geen kosten ingevuld.'));
   R.append(el('h3', '', 'Kas'), kasTabel());
-  if (!id('t-kas').contains(document.activeElement)) { id('kStart').value = invoer(o.start); id('kEind').value = invoer(o.geteld); }
+  if (!id('t-kas').contains(document.activeElement)) { id('kStart').value = invoer(o.start); id('kEind').value = invoer(o.geteld); id('kPin').value = invoer(o.pinRabo); }
   id('kasstand').replaceChildren(el('h3', '', 'Stand nu'), kasTabel());
   id('kostenlijst').replaceChildren(...(o.kosten.length ? [el('h3', '', 'Ingevoerd'), tabel(['Omschrijving', 'Betaald uit', 'Bedrag', ''], o.kosten.map(k => {
     const b = el('button', 'stil', 'Weg'); b.type = 'button'; b.setAttribute('aria-label', k.wat + ' verwijderen');
@@ -262,9 +265,9 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
     k.disabled = false; k.textContent = 'Verder';
   };
   id('fKas').onsubmit = e => {
-    e.preventDefault(); const a = getal(id('kStart').value), b = getal(id('kEind').value);
-    if (Number.isNaN(a) || Number.isNaN(b)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 150 of 150,50.');
-    sla({ a: 'kaszet', w: { 'Startbedrag contant': a, 'Geteld aan het einde': b } }, 'Kas opgeslagen.', e.submitter);
+    e.preventDefault(); const a = getal(id('kStart').value), b = getal(id('kEind').value), c = getal(id('kPin').value);
+    if (Number.isNaN(a) || Number.isNaN(b) || Number.isNaN(c)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 150 of 150,50.');
+    sla({ a: 'kaszet', w: { 'Startbedrag contant': a, 'Geteld aan het einde': b, 'Pin volgens Rabo': c } }, 'Kas opgeslagen.', e.submitter);
   };
   id('fKosten').onsubmit = e => {
     e.preventDefault(); const b = getal(id('cBedrag').value); if (!(b > 0)) return meld('fout', 'Vul een bedrag in, bijvoorbeeld 24,95.');
