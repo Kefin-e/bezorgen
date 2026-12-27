@@ -299,7 +299,7 @@ async function bonGekozen(e) {
   (wachtBon[voor] = wachtBon[voor] || []).push(bon); tekenKosten(); verstuurBonnen(voor);
 }
 // Het bonnetje laten lezen door de bonlezer (Cloudflare). Leeg = uit; dan vul je alles zelf in.
-const LEZER = '';
+const LEZER = 'https://bonlezer.leutigebouwers.workers.dev/';
 let leesNr = 0; // hoogt op bij opslaan of uitloggen: een laat antwoord vult dan niets meer in
 function stopLezen() { leesNr++; id('bonlees').textContent = ''; }
 async function leesBonnetje(bon) {
@@ -319,7 +319,7 @@ async function leesBonnetje(bon) {
   if (d && d.wat && leeg('cWat')) { id('cWat').value = d.wat; klaar.push('waarvoor'); }
   if (d && d.bedrag && leeg('cBedrag')) { id('cBedrag').value = d.bedrag.toFixed(2).replace('.', ','); klaar.push('bedrag'); }
   if (d && d.datum && id('cDatum').value === dag && !id('cDatum').dataset.zelf) { id('cDatum').value = d.datum; klaar.push('datum'); }
-  id('bonlees').textContent = klaar.length ? 'Ingevuld vanaf het bonnetje: ' + klaar.join(', ') + '. Kijk of het klopt' + (leeg('cBedrag') ? ' en vul het bedrag zelf in' : '') + '. Kies ook waaruit is betaald.' : 'Het bonnetje kon niet worden gelezen. Vul het zelf in. De foto wordt wel bewaard.';
+  id('bonlees').textContent = klaar.length ? 'Ingevuld vanaf het bonnetje: ' + klaar.join(', ') + '. Kijk of het klopt' + (leeg('cBedrag') ? ' en vul het bedrag zelf in' : '') + '. ' + (d.datum ? '' : 'De datum is niet gelezen: vul die zelf in. ') + 'Kies ook waaruit is betaald.' : 'Het bonnetje kon niet worden gelezen. Vul het zelf in. De foto wordt wel bewaard.';
 }
 function tekenNieuw() {
   id('nieuwbon').replaceChildren(...nieuweBonnen.map((b, i) => {
