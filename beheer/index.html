@@ -101,6 +101,11 @@ textarea{width:100%;min-height:96px;font:inherit;letter-spacing:inherit;padding:
 .nietklaar{border:3px solid var(--rood);color:var(--rood);font-weight:700;border-radius:12px;padding:10px 12px;margin-top:10px}
 .nietklaar button{margin-top:8px}
 #bonlees:not(:empty){border:2px solid var(--merk);border-radius:12px;padding:10px 12px;margin:12px 0;font-weight:600}
+#plees:not(:empty){border:2px solid var(--merk);border-radius:12px;padding:10px 14px;margin:12px 0;background:var(--krt)}
+#plees p{margin:0;font-weight:600}#plees ul{margin:8px 0 0;padding-left:24px;list-style:disc;border:0}#plees li{margin:4px 0;padding:0;border:0}
+#strook:not(:empty){margin:12px 0 0}#strook button.beeld{display:block;width:100%;padding:0;border:2px solid var(--lijn);background:#fff;overflow:hidden}#strook img{display:block;width:100%;max-height:46vh;object-fit:contain}
+#pCheck{margin:6px 0 0;font-weight:600}#pCheck:empty{display:none}#pCheck.klopt{color:var(--groen)}
+#vInhoud .strook{overflow:auto;max-height:64vh;border:2px solid var(--lijn)}#vInhoud .strook img{display:block;width:240%;max-width:none}@media(min-width:800px){#vInhoud .strook img{width:100%}}
 #nieuwbon figure{margin:0;display:flex;align-items:center;gap:12px;padding:8px 0;overflow-wrap:anywhere}
 #nieuwbon img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--lijn)}
 #nieuwbon figcaption{flex:1;min-width:0}
@@ -149,12 +154,13 @@ main{max-width:none;padding:0}section{border:0;padding:0;background:#fff}.rol{ov
 <label for="cUit">Betaald uit</label><select id="cUit"><option>Contant uit de kas</option><option>Bank</option><option>Voorgeschoten</option></select><label for="cNotitie">Notitie (mag leeg)</label><textarea id="cNotitie" maxlength="500" placeholder="Bijvoorbeeld wie het heeft voorgeschoten"></textarea>
 <button>Kosten toevoegen</button></form><input type="file" id="bonFoto" accept="image/*" capture="environment" hidden><input type="file" id="bonBestand" accept="image/*,application/pdf" hidden><div id="kostenlijst"></div></section>
 <section id="t-papier" hidden><h2>Papieren bestelling</h2><p class="zacht">De bestelling krijgt een nummer LB-P en staat daarna op de afhaal- of bezorglijst. Er gaat geen mail uit.</p>
-<form id="fPapier"><label for="pLev">Levering</label><select id="pLev"><option>Afhalen</option><option>Bezorgen</option></select>
+<form id="fPapier"><p style="font-weight:600;margin:0 0 5px">Foto van de bestelstrook (mag leeg)</p><p class="zacht" style="margin:0 0 8px">Eén strook per foto. De foto wordt alleen gelezen, niet bewaard.</p><div class="knoppen" style="margin-top:0"><button type="button" class="stil" id="pFoto">Foto maken</button><button type="button" class="stil" id="pBestand">Bestand kiezen</button></div><div id="strook"></div><div id="plees" role="status"></div>
+<label for="pLev">Levering</label><select id="pLev"><option>Afhalen</option><option>Bezorgen</option></select>
 <div class="twee"><div><label for="pVoor">Voornaam</label><input id="pVoor" maxlength="60" autocomplete="off"></div><div><label for="pAchter">Achternaam</label><input id="pAchter" maxlength="60" autocomplete="off" required></div></div>
 <div class="twee" id="pAdresblok"><div><label for="pAdres">Straat en huisnummer</label><input id="pAdres" maxlength="80" autocomplete="off"></div><div><label for="pPlaats">Postcode en plaats</label><input id="pPlaats" maxlength="60" autocomplete="off"></div></div>
 <label for="pTel">Telefoon</label><input id="pTel" type="tel" maxlength="30" autocomplete="off">
 <div id="pTijdblok"><label for="pTijd">Ophaaltijd</label><select id="pTijd"><option value="">Geen tijd gekozen</option></select></div>
-<div class="twee" id="pAantal"></div><p id="pSom" style="font-size:24px;font-weight:700;margin:16px 0 0"></p>
+<div class="twee" id="pAantal"></div><p id="pSom" style="font-size:24px;font-weight:700;margin:16px 0 0"></p><p id="pCheck" role="status"></p>
 <label for="pBet">Betaling</label><select id="pBet"><option>Contant</option><option>Pinnen</option><option>Digitaal</option></select><label class="vink"><input type="checkbox" id="pBetaald"> Al betaald</label><button>Bestelling opslaan</button></form></section>
 <section id="t-voorraad" hidden><h2>Voorraad en prijzen</h2><p class="zacht">Vul in hoeveel er is gebakken. De verkopers zien dan wat ze los kunnen verkopen zonder aan de bestellingen te komen. Leeg laten mag.</p><form id="fVoorraad"><div class="rol"><table><thead><tr><th>Product</th><th>Gebakken</th><th>Prijs (€)</th><th>Nog vrij</th></tr></thead><tbody id="vRijen"></tbody></table></div><button>Opslaan</button></form></section>
 <section id="t-log" hidden><h2>Logboek</h2><p class="zacht">Wat er via de site is ingevoerd, nieuwste bovenaan. Aanpassingen die iemand in de spreadsheet zelf doet staan hier niet in.</p>
@@ -211,7 +217,8 @@ function wissel() {
 }
 function bewaar(p, n) { if (!p && pas) try { ['', 'v', 'b'].forEach(k => { if (localStorage.getItem(k + 'pas') === pas) { localStorage.removeItem(k + 'pas'); localStorage.removeItem(k + 'naam'); } }); } catch (e) {} pas = p; naam = n; try { if (p) { localStorage.setItem('bpas', p); localStorage.setItem('bnaam', n); } else { localStorage.removeItem('bpas'); localStorage.removeItem('bnaam'); } } catch (e) {} wissel(); }
 function toon(aan) { id('login').hidden = aan; id('werk').hidden = !aan || !o; id('ververs').hidden = id('uit').hidden = !aan; }
-function vraagCode(m) { stopLezen(); delete id('cDatum').dataset.zelf; bewaar('', ''); o = logboek = null; nieuweBonnen = []; [wachtBon, bonOpslag].forEach(x => Object.keys(x).forEach(k => delete x[k])); tekenNieuw(); if (id('venster').open) id('venster').close(); ['kostenlijst', 'bijlagen'].forEach(x => id(x).replaceChildren()); ['fKas', 'fVoorraad'].forEach(f => { delete id(f).dataset.vuil; }); toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
+function vraagCode(m) { stopLezen(); if (!m) papierLeeg(); // zelf afgemeld: geen klantgegevens laten staan
+  delete id('cDatum').dataset.zelf; bewaar('', ''); o = logboek = null; nieuweBonnen = []; [wachtBon, bonOpslag].forEach(x => Object.keys(x).forEach(k => delete x[k])); tekenNieuw(); if (id('venster').open) id('venster').close(); ['kostenlijst', 'bijlagen'].forEach(x => id(x).replaceChildren()); ['fKas', 'fVoorraad'].forEach(f => { delete id(f).dataset.vuil; }); toon(false); id('stand').textContent = 'Vul je code in'; meld('fout', m || ''); }
 // 1.234,56 en 1234.56 worden allebei goed gelezen; leeg blijft leeg.
 function getal(t) {
   t = String(t).trim().replace(/[€\s]/g, ''); if (!t) return '';
@@ -294,7 +301,9 @@ async function maakBon(bestand) {
 async function bonGekozen(e) {
   const b = e.target.files[0]; if (!b) return;
   const voor = bonVoor; let bon;
+  if (voor === STROOK && (b.type === 'application/pdf' || /\.pdf$/i.test(b.name))) return meld('fout', 'Kies een foto. Een PDF kan niet worden gelezen.');
   try { bon = await maakBon(b); } catch (f) { return meld('fout', f.message); }
+  if (voor === STROOK) return leesStrook(bon);
   if (!voor) { nieuweBonnen.push(bon); tekenNieuw(); return leesBonnetje(bon); }
   (wachtBon[voor] = wachtBon[voor] || []).push(bon); tekenKosten(); verstuurBonnen(voor);
 }
@@ -320,6 +329,49 @@ async function leesBonnetje(bon) {
   if (d && d.bedrag && leeg('cBedrag')) { id('cBedrag').value = d.bedrag.toFixed(2).replace('.', ','); klaar.push('bedrag'); }
   if (d && d.datum && id('cDatum').value === dag && !id('cDatum').dataset.zelf) { id('cDatum').value = d.datum; klaar.push('datum'); }
   id('bonlees').textContent = klaar.length ? 'Ingevuld vanaf het bonnetje: ' + klaar.join(', ') + '. Kijk of het klopt' + (leeg('cBedrag') ? ' en vul het bedrag zelf in' : '') + '. ' + (d.datum ? '' : 'De datum is niet gelezen: vul die zelf in. ') + 'Kies ook waaruit is betaald.' : 'Het bonnetje kon niet worden gelezen. Vul het zelf in. De foto wordt wel bewaard.';
+}
+// Een papieren bestelstrook laten lezen. De foto blijft in beeld om na te kijken en wordt nergens bewaard.
+const STROOK = 'bestelstrook'; // plaats van een kostennummer in bonVoor
+let strook = null, strookNr = 0; // strookNr hoogt op bij wissen of opslaan: een laat antwoord vult dan niets meer in
+function papierLeeg() { strookNr++; strook = null; id('fPapier').reset(); delete id('pLev').dataset.zelf; ['strook', 'plees'].forEach(x => id(x).replaceChildren()); papierVelden(); papierSom(); }
+function leesMelding(kop, punten) { id('plees').replaceChildren(el('p', '', kop)); if (punten && punten.length) { const u = el('ul'); punten.forEach(t => u.append(el('li', '', t))); id('plees').append(u); } }
+async function leesStrook(bon) {
+  if (strook) papierLeeg(); // een nieuwe foto is een nieuwe bestelling: nooit gegevens van twee klanten door elkaar
+  strook = { totaal: null }; const nr = ++strookNr, src = 'data:image/jpeg;base64,' + bon.data;
+  const b = el('button', 'beeld'), i = el('img'), w = el('button', 'stil', 'Wissen en opnieuw beginnen'), k = el('div', 'knoppen');
+  b.type = w.type = 'button'; b.setAttribute('aria-label', 'Foto groter bekijken'); i.alt = 'Foto van de bestelstrook'; i.src = src; b.append(i);
+  b.onclick = () => { const v = el('div', 'strook'), g = el('img'); g.alt = 'Foto van de bestelstrook'; g.src = src; v.append(g); venster('Bestelstrook', [el('p', 'zacht', 'Schuif met je vinger over de foto.'), v], []); v.scrollLeft = v.scrollWidth * .12; v.scrollTop = v.scrollHeight * .12; };
+  w.onclick = papierLeeg; k.append(w); id('strook').replaceChildren(b, k);
+  leesMelding('Strook lezen… Dit duurt een paar seconden.');
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 30000);
+  let d = null;
+  try {
+    if (!await echt) return;
+    d = (await (await fetch(LEZER, { method: 'POST', body: JSON.stringify({ sleutel, pas, data: bon.data, soort: 'bestelling' }), credentials: 'omit', signal: stop.signal })).json()).ok || null;
+  } catch (e) {} finally { clearTimeout(t); }
+  if (nr !== strookNr) return;
+  if (d && d.meer) return leesMelding('Er staan meer bestellingen op de foto. Maak per strook een aparte foto.');
+  if (d && d.geen) return leesMelding('Dit lijkt geen bestelstrook. Maak een nieuwe foto of vul het zelf in.');
+  if (!d || !Array.isArray(d.n) || !(d.achternaam || d.telefoon || d.n.some(Boolean))) return leesMelding('De strook kon niet worden gelezen. Maak een nieuwe foto of vul het zelf in.');
+  // Wat al is ingevuld blijft staan.
+  const vul = (x, v) => { if (v && !id(x).value.trim()) id(x).value = v; };
+  if (d.levering && !id('pLev').dataset.zelf) { id('pLev').value = d.levering; papierVelden(); }
+  vul('pVoor', d.voornaam); vul('pAchter', d.achternaam); vul('pAdres', d.adres); vul('pPlaats', d.plaats); vul('pTel', d.telefoon);
+  d.n.forEach((n, j) => vul('pN' + j, n));
+  strook.totaal = d.totaal; strook.klaar = true; papierSom();
+  const p = [], tel = id('pTel').value.replace(/[ -]/g, ''), brengen = id('pLev').value === 'Bezorgen';
+  const NAAM = { naam: 'naam', adres: 'straat', huisnummer: 'huisnummer', postcode: 'postcode', plaats: 'plaats', telefoon: 'telefoonnummer', oliebollen: 'zakken oliebollen', krentenbollen: 'zakken krentenbollen', appelbeignets: 'appelbeignets', pinneke: 'pinneke', totaal: 'totaal' };
+  const mis = ['oliebollen', 'krentenbollen', 'appelbeignets', 'pinneke'].filter((_, j) => d.n[j] === null).map(x => NAAM[x]);
+  if (mis.length && !id('pCheck').classList.contains('klopt')) p.push('Aantal niet gelezen: ' + mis.join(', ') + '.');
+  const twijfel = (d.onzeker || []).map(x => NAAM[x]).filter(x => x && !mis.includes(x));
+  if (twijfel.length) p.push('Slecht leesbaar: ' + twijfel.join(', ') + '.');
+  if (!d.levering) p.push('Afhalen of bezorgen is niet gelezen. Kies dat zelf.');
+  if (!id('pAchter').value) p.push('De naam is niet gelezen.');
+  if (!tel) p.push('Er is geen telefoonnummer gelezen.'); else if (!/^(0[1-9]\d{8}|00\d{8,15}|\+\d{8,15})$/.test(tel)) p.push('Het telefoonnummer heeft niet het goede aantal cijfers.');
+  if (brengen && !/\d/.test(id('pAdres').value)) p.push('De straat of het huisnummer ontbreekt.');
+  if (brengen && !id('pPlaats').value) p.push('De plaats staat niet op de strook. Vul zelf Lepelstraat of De Kladde in.');
+  p.push('Kies zelf hoe er wordt betaald en of er al is betaald.');
+  leesMelding('Ingevuld vanaf de foto. Vergelijk elk veld met de strook, vooral de cijfers.', p);
 }
 function tekenNieuw() {
   id('nieuwbon').replaceChildren(...nieuweBonnen.map((b, i) => {
@@ -446,14 +498,21 @@ async function sla(opdracht, goed, knop, na) {
 // Alleen wat hier echt is aangepast, anders overschrijf je wat een ander intussen opsloeg.
 const gewijzigd = l => Object.fromEntries(l.filter(([v]) => id(v).value !== id(v).dataset.was).map(([, n, w]) => [n, w]));
 const aantallen = () => o.producten.map((p, i) => Number(id('pN' + i).value) || 0);
-function papierSom() { if (o) id('pSom').textContent = 'Totaal ' + euro(aantallen().reduce((s, n, i) => s + n * (o.producten[i].prijs || 0), 0)); }
+function papierSom() {
+  if (!o) return;
+  const s = aantallen().reduce((s, n, i) => s + n * (o.producten[i].prijs || 0), 0), c = id('pCheck'); id('pSom').textContent = 'Totaal ' + euro(s);
+  // Het bedrag op de strook is de controle op de aantallen.
+  if (!strook || !strook.klaar) { c.textContent = ''; return; }
+  const t = strook.totaal, goed = t !== null && Math.abs(t - s) < 0.005;
+  c.className = goed ? 'klopt' : 'rood'; c.textContent = t === null ? 'Het totaal op de strook is niet gelezen. Tel de aantallen zelf na.' : goed ? 'Gelijk aan het totaal op de strook.' : 'Op de strook staat ' + euro(t) + '. Kijk de aantallen na.';
+}
 function papierVelden() { const b = id('pLev').value === 'Bezorgen'; id('pAdresblok').hidden = !b; id('pTijdblok').hidden = b; id('pAdres').required = id('pPlaats').required = b; }
 if (/^[\w-]{40,120}$/.test(sleutel)) {
   TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); if (k === 'links') laadLinks(); else if (k === 'log') laadLog(); else laad(true); }; id('menu').append(b); });
   kiesTab('overzicht');
   ['10', '11', '12', '13', '14', '15'].forEach(u => { const t = u + ':00 - ' + (Number(u) + 1) + ':00', p = el('option', '', t); p.value = t; id('pTijd').append(p); });
   ['Zakken oliebollen', 'Zakken krentenbollen', 'Appelbeignets', 'Pinneke'].forEach((t, i) => { const d = el('div'), l = el('label', '', t), n = el('input'); n.id = 'pN' + i; l.htmlFor = n.id; n.type = 'number'; n.min = 0; n.max = 200; n.step = 1; n.inputMode = 'numeric'; n.placeholder = '0'; n.oninput = papierSom; d.append(l, n); id('pAantal').append(d); });
-  id('cDatum').value = new Date().toLocaleDateString('sv-SE'); id('pLev').onchange = papierVelden; papierVelden();
+  id('cDatum').value = new Date().toLocaleDateString('sv-SE'); id('pLev').onchange = () => { id('pLev').dataset.zelf = 1; papierVelden(); }; papierVelden();
   id('login').onsubmit = async e => {
     e.preventDefault(); const k = id('login').querySelector('button'); k.disabled = true; k.textContent = 'Even wachten…'; meld('', '');
     try { const d = await api({ a: 'login', voor: 'beheer', code: id('code').value }); bewaar(d.pas, d.naam); id('code').value = ''; id('login').hidden = true; await laad(); } catch (f) { meld('fout', f.message); }
@@ -478,7 +537,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
     e.preventDefault(); if (!aantallen().some(Boolean)) return meld('fout', 'Kies minstens één product.');
     ids.p = ids.p || nieuwId();
     sla({ a: 'papier', id: ids.p, levering: id('pLev').value, voornaam: id('pVoor').value, achternaam: id('pAchter').value, adres: id('pAdres').value, plaats: id('pPlaats').value, telefoon: id('pTel').value, tijd: id('pTijd').value, n: aantallen(), betaling: id('pBet').value, betaald: id('pBetaald').checked },
-      d => 'Opgeslagen als ' + d.nr + '. Schrijf dit nummer op het papier.', e.submitter, () => { ids.p = ''; id('fPapier').reset(); papierVelden(); papierSom(); });
+      d => 'Opgeslagen als ' + d.nr + '. Schrijf dit nummer op het papier.', e.submitter, () => { ids.p = ''; papierLeeg(); });
   };
   id('fVoorraad').onsubmit = e => {
     e.preventDefault(); const w = []; let mis = false;
@@ -491,6 +550,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   };
   id('cDatum').oninput = e => { e.target.dataset.zelf = 1; };
   id('cFoto').onclick = () => kiesBon('', true); id('cBestand').onclick = () => kiesBon('', false);
+  id('pFoto').onclick = () => kiesBon(STROOK, true); id('pBestand').onclick = () => kiesBon(STROOK, false);
   id('bonFoto').onchange = id('bonBestand').onchange = bonGekozen;
   id('gWie').onchange = id('gZoek').oninput = tekenLog;
   id('ververs').onclick = () => { laad(); if (!id('t-log').hidden) laadLog(); }; id('uit').onclick = () => vraagCode();
