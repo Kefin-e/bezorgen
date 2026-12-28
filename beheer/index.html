@@ -154,7 +154,7 @@ main{max-width:none;padding:0}section{border:0;padding:0;background:#fff}.rol{ov
 <label for="cUit">Betaald uit</label><select id="cUit"><option>Contant uit de kas</option><option>Bank</option><option>Voorgeschoten</option></select><label for="cNotitie">Notitie (mag leeg)</label><textarea id="cNotitie" maxlength="500" placeholder="Bijvoorbeeld wie het heeft voorgeschoten"></textarea>
 <button>Kosten toevoegen</button></form><input type="file" id="bonFoto" accept="image/*" capture="environment" hidden><input type="file" id="bonBestand" accept="image/*,application/pdf" hidden><div id="kostenlijst"></div></section>
 <section id="t-papier" hidden><h2>Papieren bestelling</h2><p class="zacht">De bestelling krijgt een nummer LB-P en staat daarna op de afhaal- of bezorglijst. Er gaat geen mail uit.</p>
-<form id="fPapier"><p style="font-weight:600;margin:0 0 5px">Foto van de bestelstrook (mag leeg)</p><p class="zacht" style="margin:0 0 8px">Eén strook per foto. De foto wordt alleen gelezen, niet bewaard.</p><div class="knoppen" style="margin-top:0"><button type="button" class="stil" id="pFoto">Foto maken</button><button type="button" class="stil" id="pBestand">Bestand kiezen</button></div><div id="strook"></div><div id="plees" role="status"></div>
+<form id="fPapier"><p style="font-weight:600;margin:0 0 5px">Foto van de bestelstrook (mag leeg)</p><p class="zacht" style="margin:0 0 8px">Eén strook per foto, rechtop en van dichtbij. De foto wordt alleen gelezen, niet bewaard.</p><div class="knoppen" style="margin-top:0"><button type="button" class="stil" id="pFoto">Foto maken</button><button type="button" class="stil" id="pBestand">Bestand kiezen</button></div><div id="strook"></div><div id="plees" role="status"></div>
 <label for="pLev">Levering</label><select id="pLev"><option>Afhalen</option><option>Bezorgen</option></select>
 <div class="twee"><div><label for="pVoor">Voornaam</label><input id="pVoor" maxlength="60" autocomplete="off"></div><div><label for="pAchter">Achternaam</label><input id="pAchter" maxlength="60" autocomplete="off" required></div></div>
 <div class="twee" id="pAdresblok"><div><label for="pAdres">Straat en huisnummer</label><input id="pAdres" maxlength="80" autocomplete="off"></div><div><label for="pPlaats">Postcode en plaats</label><input id="pPlaats" maxlength="60" autocomplete="off"></div></div>
@@ -284,15 +284,15 @@ let bonVoor = '', nieuweBonnen = [];
 const wachtBon = {}, bonOpslag = {}; // nog niet verstuurd per kostenpost | al opgehaald
 function kiesBon(kosten, foto) { bonVoor = kosten; const i = id(foto ? 'bonFoto' : 'bonBestand'); i.value = ''; i.click(); }
 const leesUrl = b => new Promise((goed, mis) => { const f = new FileReader(); f.onload = () => goed(f.result); f.onerror = mis; f.readAsDataURL(b); });
-// Een foto wordt verkleind tot 1 megapixel: leesbaar, snel te versturen en zonder locatiegegevens.
-async function maakBon(bestand) {
+// Een foto wordt verkleind tot 1 megapixel (een bestelstrook tot 2): leesbaar, snel te versturen en zonder locatiegegevens.
+async function maakBon(bestand, punten = 980000) {
   if (bestand.type === 'application/pdf' || /\.pdf$/i.test(bestand.name)) {
     if (bestand.size > 2000000) throw new Error('Deze PDF is te groot (hooguit 2 MB). Maak er een foto van.');
     return { id: nieuwId(), soort: 'pdf', data: (await leesUrl(bestand)).split(',')[1] };
   }
   const url = URL.createObjectURL(bestand), i = new Image();
   try { i.src = url; await i.decode(); } catch (e) { URL.revokeObjectURL(url); throw new Error('Dit bestand kan ik niet lezen. Kies een foto of PDF, of gebruik Foto maken.'); }
-  const f = Math.min(1, Math.sqrt(980000 / (i.naturalWidth * i.naturalHeight))), c = document.createElement('canvas');
+  const f = Math.min(1, Math.sqrt(punten / (i.naturalWidth * i.naturalHeight))), c = document.createElement('canvas');
   c.width = Math.max(1, Math.floor(i.naturalWidth * f)); c.height = Math.max(1, Math.floor(i.naturalHeight * f));
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
   URL.revokeObjectURL(url);
@@ -302,7 +302,7 @@ async function bonGekozen(e) {
   const b = e.target.files[0]; if (!b) return;
   const voor = bonVoor; let bon;
   if (voor === STROOK && (b.type === 'application/pdf' || /\.pdf$/i.test(b.name))) return meld('fout', 'Kies een foto. Een PDF kan niet worden gelezen.');
-  try { bon = await maakBon(b); } catch (f) { return meld('fout', f.message); }
+  try { bon = await maakBon(b, voor === STROOK ? 2000000 : undefined); } catch (f) { return meld('fout', f.message); }
   if (voor === STROOK) return leesStrook(bon);
   if (!voor) { nieuweBonnen.push(bon); tekenNieuw(); return leesBonnetje(bon); }
   (wachtBon[voor] = wachtBon[voor] || []).push(bon); tekenKosten(); verstuurBonnen(voor);
