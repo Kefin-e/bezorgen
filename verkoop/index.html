@@ -150,8 +150,10 @@ const id = x => document.getElementById(x);
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
 const euro = n => '€\u00a0' + n.toFixed(2).replace('.', ',');
 const GEEN = 'Geen tijd';
-const LOS = [['Zak oliebollen', '4 stuks'], ['Zak krentenbollen', '4 stuks'], ['Appelbeignet', 'per stuk'], ['Pinneke', 'per stuk']];
-let mand = [0, 0, 0, 0], winkel = { prijs: [], vrij: [], los: [] }, losId = '';
+const LOS = [['Zak oliebollen', '4 stuks'], ['Zak krentenbollen', '4 stuks'], ['Appelbeignet', 'per stuk'], ['Pinneke', 'per stuk'], ['Losse oliebol', 'per stuk'], ['Losse krentenbol', 'per stuk']];
+const VOLGORDE = [0, 4, 1, 5, 2, 3], PER_ZAK = 4; // los staat onder de zak waar het vanaf gaat
+const leeg = () => LOS.map(() => 0);
+let mand = leeg(), winkel = { prijs: [], vrij: [], los: [] }, losId = '';
 let pas = '', naam = '', klok = 0, rijen = [], tijd = '', bezig = false, versie = 0;
 try { pas = localStorage.getItem('vpas') || ''; naam = localStorage.getItem('vnaam') || ''; } catch (e) {}
 
@@ -261,11 +263,19 @@ function teken() {
 }
 const nieuwId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
 const losSom = () => mand.reduce((s, n, i) => s + n * (winkel.prijs[i] || 0), 0);
+// Wat er vrij blijft na deze verkoop. Zakken en losse bollen komen uit dezelfde voorraad.
+function blijftOver(i) {
+  const zak = i > 3 ? i - 4 : i, vrij = winkel.vrij[zak];
+  if (vrij == null) return null;
+  if (zak > 1) return vrij - mand[zak];
+  const stuks = Math.round(vrij * PER_ZAK) - mand[zak] * PER_ZAK - mand[zak + 4];
+  return i > 3 ? stuks : Math.floor(stuks / PER_ZAK);
+}
 function tekenLos() {
-  id('regels').replaceChildren(...LOS.map(([t, per], i) => {
-    const d = el('div', 'regel'), l = el('div'), prijs = winkel.prijs[i], vrij = winkel.vrij[i];
-    l.append(el('strong', '', t), el('span', '', (prijs == null ? 'geen prijs' : euro(prijs)) + ' · ' + per));
-    if (vrij != null) { const over = vrij - mand[i], v = el('span', over < 0 ? 'waar' : '', over < 0 ? 'Let op: ' + -over + ' te veel, die zijn besteld' : 'Nog ' + over + ' vrij'); l.append(v); }
+  id('regels').replaceChildren(...VOLGORDE.map(i => {
+    const [t, per] = LOS[i], d = el('div', 'regel'), l = el('div'), prijs = winkel.prijs[i], over = blijftOver(i);
+    l.append(el('strong', '', t), el('span', '', (prijs == null ? 'prijs volgt nog' : euro(prijs)) + ' · ' + per));
+    if (over != null) { const v = el('span', over < 0 ? 'waar' : '', over < 0 ? 'Let op: ' + -over + ' te veel, die zijn besteld' : 'Nog ' + over + ' vrij'); l.append(v); }
     const tel = el('div', 'teller'), min = el('button', 'stil', '−'), plus = el('button', '', '+');
     min.type = plus.type = 'button'; min.disabled = !mand[i]; plus.disabled = prijs == null || mand[i] >= 200;
     min.setAttribute('aria-label', t + ' minder'); plus.setAttribute('aria-label', t + ' meer');
@@ -286,7 +296,7 @@ function verkoopLos(met) {
   const s = losSom(); if (!losId) losId = nieuwId();
   const opdracht = { a: 'los', id: losId, n: [...mand], bedrag: s, met };
   open_('Losse verkoop', mand.map((n, i) => n ? n + '× ' + LOS[i][0].toLowerCase() : '').filter(Boolean).join(', '), euro(s),
-    [[met === 'Pin' ? 'Gepind' : 'Contant ontvangen', () => doe(opdracht, () => { if (losId !== opdracht.id) return; if (String(mand) === String(opdracht.n)) mand = [0, 0, 0, 0]; losId = ''; }, 'Losse verkoop', () => winkel.los.some(l => l.id === opdracht.id))]]);
+    [[met === 'Pin' ? 'Gepind' : 'Contant ontvangen', () => doe(opdracht, () => { if (losId !== opdracht.id) return; if (String(mand) === String(opdracht.n)) mand = leeg(); losId = ''; }, 'Losse verkoop', () => winkel.los.some(l => l.id === opdracht.id))]]);
 }
 function open_(titel, wat, bedrag, knoppen, extra) {
   id('wie').textContent = titel; id('wat').textContent = wat; id('bedrag').textContent = bedrag;
@@ -344,7 +354,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   const kies = los => { id('losblok').hidden = !los; id('bestblok').hidden = los; id('kLos').setAttribute('aria-pressed', los); id('kBest').setAttribute('aria-pressed', !los); };
   id('kLos').onclick = () => kies(true); id('kBest').onclick = () => kies(false);
   id('cash').onclick = () => verkoopLos('Contant'); id('pin').onclick = () => verkoopLos('Pin');
-  id('leeg').onclick = () => { mand = [0, 0, 0, 0]; losId = ''; tekenLos(); };
+  id('leeg').onclick = () => { mand = leeg(); losId = ''; tekenLos(); };
   id('zoek').addEventListener('input', teken);
   id('ververs').onclick = async () => { id('ververs').disabled = true; await laad(); id('ververs').disabled = false; };
   id('uit').onclick = () => vraagCode();

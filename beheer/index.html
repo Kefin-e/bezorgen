@@ -162,7 +162,7 @@ main{max-width:none;padding:0}section{border:0;padding:0;background:#fff}.rol{ov
 <div id="pTijdblok"><label for="pTijd">Ophaaltijd</label><select id="pTijd"><option value="">Geen tijd gekozen</option></select></div>
 <div class="twee" id="pAantal"></div><p id="pSom" style="font-size:24px;font-weight:700;margin:16px 0 0"></p><p id="pCheck" role="status"></p>
 <label for="pBet">Betaling</label><select id="pBet"><option>Contant</option><option>Pinnen</option><option>Digitaal</option></select><label class="vink"><input type="checkbox" id="pBetaald"> Al betaald</label><button>Bestelling opslaan</button></form></section>
-<section id="t-voorraad" hidden><h2>Voorraad en prijzen</h2><p class="zacht">Vul in hoeveel er is gebakken. De verkopers zien dan wat ze los kunnen verkopen zonder aan de bestellingen te komen. Leeg laten mag.</p><form id="fVoorraad"><div class="rol"><table><thead><tr><th>Product</th><th>Gebakken</th><th>Prijs (€)</th><th>Nog vrij</th></tr></thead><tbody id="vRijen"></tbody></table></div><button>Opslaan</button></form></section>
+<section id="t-voorraad" hidden><h2>Voorraad en prijzen</h2><p class="zacht">Vul in hoeveel er is gebakken. De verkopers zien dan wat ze los kunnen verkopen zonder aan de bestellingen te komen. Leeg laten mag. Losse oliebollen en krentenbollen gaan van de zakken af: 4 los is 1 zak. Zolang er geen prijs staat, kunnen de verkopers ze niet kiezen.</p><form id="fVoorraad"><div class="rol"><table><thead><tr><th>Product</th><th>Gebakken</th><th>Prijs (€)</th><th>Nog vrij</th></tr></thead><tbody id="vRijen"></tbody></table></div><button>Opslaan</button></form></section>
 <section id="t-log" hidden><h2>Logboek</h2><p class="zacht">Wat er via de site is ingevoerd, nieuwste bovenaan. Aanpassingen die iemand in de spreadsheet zelf doet staan hier niet in.</p>
 <div class="twee"><div><label for="gWie">Wie</label><select id="gWie"><option value="">Iedereen</option></select></div><div><label for="gZoek">Zoek</label><input id="gZoek" type="search" autocomplete="off" placeholder="Bestelnummer, kosten, pin…"></div></div>
 <p class="zacht" id="gAantal" style="margin:14px 0 0"></p><div id="loglijst"></div></section>
@@ -252,8 +252,8 @@ function teken() {
   [[euro(o.binnen), 'binnengekomen'], [euro(o.kostenTotaal), 'kosten'], [euro(o.resultaat), 'overgehouden']].forEach(([a, b], i) => { const d = el('div'); d.append(el('b', i === 2 && o.resultaat < 0 ? 'rood' : '', a), b); g.append(d); });
   R.append(g);
   if (o.open.aantal) R.append(el('p', 'zacht', 'Nog niet betaald: ' + o.open.aantal + ' bestellingen, samen ' + euro(o.open.bedrag) + '. Die tellen hierboven niet mee.'));
-  const P = o.producten, som = f => P.reduce((s, p) => s + f(p), 0);
-  R.append(el('h3', '', 'Verkocht'), tabel(['Product', 'Besteld en betaald', 'Los', 'Samen', 'Bedrag'], P.map(p => [p.naam, p.verkocht, p.los, p.verkocht + p.los, euro((p.verkocht + p.los) * (p.prijs || 0))]), ['Totaal', '', '', '', euro(som(p => (p.verkocht + p.los) * (p.prijs || 0)))]));
+  const P = o.producten, stuks = o.stuks || [], V = P.concat(stuks.filter(p => p.los || p.prijs !== null)), som = f => V.reduce((s, p) => s + f(p), 0);
+  R.append(el('h3', '', 'Verkocht'), tabel(['Product', 'Besteld en betaald', 'Los', 'Samen', 'Bedrag'], V.map(p => [p.naam, p.verkocht, p.los, p.verkocht + p.los, euro((p.verkocht + p.los) * (p.prijs || 0))]), ['Totaal', '', '', '', euro(som(p => (p.verkocht + p.los) * (p.prijs || 0)))]));
   const verschil = Math.round((o.binnen - som(p => (p.verkocht + p.los) * (p.prijs || 0))) * 100) / 100;
   if (verschil) R.append(el('p', 'zacht', 'Verschil met het ontvangen bedrag: ' + euro(verschil) + ', doordat prijzen tussentijds zijn gewijzigd.'));
   R.append(el('h3', '', 'Binnengekomen'), tabel(['', 'Aantal', 'Bedrag'], [['Bestellingen', o.betaald, euro(o.omzetBesteld)], ['Losse verkoop', o.losAantal, euro(o.omzetLos)]], ['Totaal', o.betaald + o.losAantal, euro(o.binnen)]));
@@ -264,10 +264,11 @@ function teken() {
   const klopt = (wat, v) => v == null ? '' : el('p', 'klopt ' + (v ? 'vakfout' : 'vakgoed'), v ? wat + ': ' + euro(Math.abs(v)) + (v < 0 ? ' te weinig' : ' te veel') : wat + ' klopt');
   id('kasstand').replaceChildren(el('h3', '', 'Stand nu'), ...[klopt('Kas', o.kasVerschil), klopt('Pin', o.pinVerschil)].filter(Boolean), kasTabel());
   tekenKosten();
-  if (!id('fVoorraad').dataset.vuil) id('vRijen').replaceChildren(...P.map((p, i) => {
+  if (!id('fVoorraad').dataset.vuil) id('vRijen').replaceChildren(...P.concat(stuks).map((p, i) => {
     const tr = el('tr'), veld = (k, w, l) => { const n = el('input'); n.id = k + i; n.inputMode = 'decimal'; n.autocomplete = 'off'; n.value = n.dataset.was = invoer(w); n.setAttribute('aria-label', l + ' ' + p.naam); n.style.minWidth = '74px'; const td = el('td'); td.append(n); return td; };
-    const vrij = p.voorraad === null ? null : p.voorraad - p.besteld - p.los;
-    tr.append(el('td', '', p.naam), veld('vA', p.voorraad, 'Gebakken'), veld('vP', p.prijs, 'Prijs'), el('td', vrij < 0 ? 'rood' : '', vrij === null ? '–' : vrij)); return tr;
+    const zak = p.voorraad === undefined ? null : p, los = zak && stuks[i] ? stuks[i].los : 0; // per stuk heeft geen eigen voorraad
+    const vrij = !zak || zak.voorraad === null ? null : zak.voorraad - zak.besteld - zak.los - los / 4;
+    tr.append(el('td', '', p.naam), zak ? veld('vA', p.voorraad, 'Gebakken') : el('td', '', '–'), veld('vP', p.prijs, 'Prijs'), el('td', vrij < 0 ? 'rood' : '', vrij === null ? '–' : invoer(vrij))); return tr;
   }));
   papierSom();
 }
@@ -542,6 +543,7 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   id('fVoorraad').onsubmit = e => {
     e.preventDefault(); const w = []; let mis = false;
     o.producten.forEach((p, i) => { const a = getal(id('vA' + i).value), b = getal(id('vP' + i).value); if (Number.isNaN(a) || Number.isNaN(b)) mis = true; w.push(['vA' + i, 'Voorraad ' + p.naam, a], ['vP' + i, 'Prijs ' + p.naam, b]); });
+    (o.stuks || []).forEach((p, j) => { const v = 'vP' + (o.producten.length + j), b = getal(id(v).value); if (Number.isNaN(b)) mis = true; w.push([v, 'Prijs ' + p.naam, b]); });
     if (mis) return meld('fout', 'Vul alleen getallen in.'); sla({ a: 'kaszet', w: gewijzigd(w) }, 'Voorraad en prijzen opgeslagen.', e.submitter, () => { delete id('fVoorraad').dataset.vuil; });
   };
   id('druk').onclick = async () => {
