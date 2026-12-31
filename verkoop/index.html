@@ -109,6 +109,26 @@ dialog button{width:100%;min-height:62px;margin-top:12px;font-size:21px}
 #login button{margin-top:14px;min-height:62px;font-size:22px}
 @media(max-height:480px){#login .bol{display:none}#login .logo{width:150px;margin-bottom:6px}#login{margin-top:0}#login div{padding:10px 16px 12px}#login label{margin-bottom:4px}#login button{margin-top:10px}}
 @media print{#wissel{display:none!important}}
+/* Per uur: alleen kijken, los van het afrekenen. */
+#kies{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){#kies button{font-size:17px;line-height:1.25;letter-spacing:0;word-spacing:0;padding:6px 4px}}
+#uurblok{max-width:760px;margin:0 auto;background:var(--krt);border:1px solid var(--lijn);border-radius:12px;padding:14px}
+#uurblok h2{margin:0}#uurblok h3{font-size:22px;line-height:1.3;margin:18px 0 8px}
+.uurkeus{display:flex;flex-wrap:wrap;gap:8px}
+.uurkeus button{background:var(--krt);color:var(--ink);border:1px solid var(--zacht);min-height:50px;padding:4px 12px;font-size:18px;letter-spacing:.02em;word-spacing:.06em;font-weight:600}
+.uurkeus button[aria-pressed=true]{background:var(--merk);border-color:var(--merk);color:#fff;font-weight:700}
+#uurblok .vakken{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+#uurblok .vakken div{background:var(--pap);border-radius:10px;padding:10px 14px}
+#uurblok .vakken b{display:block;font-size:36px;line-height:1.15}
+#uurblok .vakken span{display:block;font-size:17px;line-height:1.4;letter-spacing:.01em;word-spacing:.04em}
+#uTabel{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;letter-spacing:.01em;word-spacing:.04em}
+#uTabel :is(th,td){text-align:right;padding:9px 8px;border-bottom:1px solid var(--lijn);font-size:20px}
+#uTabel th{font-size:15px;line-height:1.25;color:var(--zacht);font-weight:600;vertical-align:bottom}
+#uTabel :is(th,td):first-child{text-align:left;padding-left:0}#uTabel td:first-child{font-size:18px;font-weight:600}
+#uTabel td small{display:block;font-size:15px;line-height:1.3;font-weight:400;color:var(--zacht);white-space:nowrap}
+#uTabel tr.som td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}#uTabel tr.kies td{background:var(--pap)}
+#uTabel td.rood{color:var(--rood)}#uTabel .nu{background:var(--groen);color:#fff;border-radius:6px;padding:0 7px;font-size:15px}
+@media(max-width:560px){#uTabel :is(th,td){letter-spacing:0;word-spacing:0;padding-inline:2px}#uTabel :is(th,td):first-child{padding-left:0}#uTabel th{font-size:13.5px}#uTabel td{font-size:19px}#uTabel td:first-child{font-size:17px}#uTabel td small{font-size:14px}}
 </style>
 </head>
 <body>
@@ -119,13 +139,14 @@ dialog button{width:100%;min-height:62px;margin-top:12px;font-size:21px}
 <div id="opslag" class="vakfout" role="alert" hidden></div>
 <form id="login"><img class="logo" src="../icoon/logo.png?v=2" width="1100" height="351" alt="B.C. De Leutige Bouwers"><img class="bol" src="../icoon/oliebollen.svg" width="304" height="116" alt=""><div><label for="code">Jouw code</label><input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required><button>Verder</button></div></form>
 <div id="werk">
-<div id="kies"><button type="button" id="kBest" aria-pressed="true">Bestellingen</button><button type="button" id="kLos" aria-pressed="false">Losse verkoop</button></div>
+<div id="kies"><button type="button" id="kBest" aria-pressed="true">Bestellingen</button><button type="button" id="kLos" aria-pressed="false">Losse verkoop</button><button type="button" id="kUur" aria-pressed="false">Per uur</button></div>
 <div id="bestblok">
 <div id="tegels"></div>
 <div id="balk"><input id="zoek" type="search" aria-label="Zoek op naam of nummer" placeholder="Zoek op naam of nummer" autocomplete="off"><div id="tijden"></div></div>
 <div id="lijst"></div>
 <details id="klaarblok"><summary id="klaarkop">Opgehaald</summary><div id="klaar"></div></details>
 </div>
+<div id="uurblok" hidden><h2>Ophalen per uur</h2><div id="uInhoud"></div></div>
 <div id="losblok" hidden><div id="regels"></div><div id="kassa"><div id="som"><span>Totaal</span><span id="totaal"></span></div>
 <div id="betaal"><button type="button" id="cash">Contant</button><button type="button" id="pin">Pin</button></div></div>
 <button type="button" class="stil" id="leeg" style="width:100%;margin-top:14px">Leegmaken</button>
@@ -367,6 +388,52 @@ addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 addEventListener('storage', e => { if (e.key === 'vpas' && (e.newValue || '') !== pas) location.reload(); });
 echt.then(ok => { if (!ok) { document.querySelector('main').style.display = 'none'; const p = document.createElement('p'); p.textContent = FOUTELINK; p.style.cssText = 'padding:20px;font-weight:700'; document.body.append(p); } });
 wissel();
+</script>
+<script>
+// ---- ophalen per uur ----
+// Een eigen script: gaat hier iets mis, dan werkt het afrekenen gewoon door.
+// Leest alleen de lijst die de pagina al heeft en vraagt zelf niets op.
+(() => {
+  const PROD = [['oliebollen', 'Oliebollen', 'Olie-|bollen', 1], ['krentenbollen', 'Krentenbollen', 'Krenten-|bollen', 1], ['beignets', 'Appelbeignets', 'Appel-|beignets', 0], ['pinneke', 'Pinnekes', 'Pinne-|kes', 0]];
+  const UREN = ['10', '11', '12', '13', '14', '15'].map(u => u + ':00 - ' + (Number(u) + 1) + ':00'), GEENTIJD = 'Geen tijd gekozen';
+  const kortTijd = t => t.replace(/:00/g, ''), best = n => n + (n === 1 ? ' bestelling' : ' bestellingen');
+  let kTijd = '', kProd = '', vorig = '';
+  function tel() {
+    const per = {}, vak = t => per[t] = per[t] || { tijd: t, n: 0, alles: {}, open: {} }, dag = { tijd: 'Hele dag', n: 0, alles: {}, open: {} };
+    UREN.forEach(vak);
+    rijen.forEach(r => [vak(r.tijd || GEENTIJD), dag].forEach(v => { v.n++; PROD.forEach(([k]) => { const a = Number(r[k]) || 0; v.alles[k] = (v.alles[k] || 0) + a; if (!r.op) v.open[k] = (v.open[k] || 0) + a; }); }));
+    return [Object.values(per).sort((a, b) => (a.tijd === GEENTIJD) - (b.tijd === GEENTIJD) || a.tijd.localeCompare(b.tijd)), dag];
+  }
+  function tekenUur() {
+    const [uur, dag] = tel(), nu = new Date();
+    if (kTijd && !uur.some(v => v.tijd === kTijd)) kTijd = '';
+    // Alleen opnieuw tekenen als er iets is veranderd, anders kan een tik verloren gaan.
+    const stand = JSON.stringify([uur, kTijd, kProd, nu.getHours()]);
+    if (stand === vorig) return;
+    vorig = stand;
+    const keus = (lijst, nr, gekozen, kies) => { const d = el('div', 'uurkeus'); lijst.forEach(([w, t], i) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', w === gekozen); b.onclick = () => { kies(w); tekenUur(); id('uInhoud').querySelectorAll('.uurkeus')[nr].children[i].focus({ preventScroll: true }); }; d.append(b); }); return d; };
+    const zie = PROD.filter(([k]) => !kProd || k === kProd), v = kTijd ? uur.find(x => x.tijd === kTijd) : dag, g = el('div', 'vakken');
+    zie.forEach(([k, naam, , zak]) => { const a = v.alles[k] || 0, d = el('div'); d.append(el('span', '', naam), el('b', '', a), el('span', '', zak ? (a === 1 ? 'zak' : 'zakken') + ' (' + a * 4 + ' stuks)' : 'stuks'), el('span', 'info', 'Nog op te halen: ' + (v.open[k] || 0))); g.append(d); });
+    const t = el('table'), th = el('thead'), tb = el('tbody'), h = el('tr');
+    t.id = 'uTabel'; h.append(el('th', '', 'Tijd'));
+    zie.forEach(([, , kop, zak]) => { const c = el('th'); kop.split('|').concat(zak ? 'zakken' : 'stuks').forEach((x, i) => { if (i) c.append(el('br')); c.append(x); }); h.append(c); });
+    [...uur, dag].forEach(x => {
+      const tr = el('tr', x === dag ? 'som' : x.tijd === kTijd ? 'kies' : ''), c = el('td', x.tijd === GEENTIJD ? 'rood' : '', kortTijd(x.tijd));
+      if (nu.getMonth() === 11 && nu.getDate() === 31 && x.tijd.startsWith(nu.getHours() + ':')) c.append(' ', el('span', 'nu', 'Nu'));
+      c.append(el('small', '', best(x.n)));
+      tr.append(c, ...zie.map(([k]) => el('td', '', x.alles[k] || 0))); tb.append(tr);
+    });
+    th.append(h); t.append(th, tb);
+    id('uInhoud').replaceChildren(el('h3', '', 'Tijd'), keus([['', 'Hele dag'], ...uur.map(x => [x.tijd, kortTijd(x.tijd)])], 0, kTijd, w => { kTijd = w; }),
+      el('h3', '', 'Product'), keus([['', 'Alles'], ...PROD.map(([k, n]) => [k, n])], 1, kProd, w => { kProd = w; }),
+      el('h3', '', v.tijd + ': ' + best(v.n)), g, el('h3', '', 'Alle uren'), t, el('p', 'info', 'De tabel telt alle bestellingen om op te halen, ook wat al is opgehaald. Bezorgen en losse verkoop tellen niet mee.'));
+    id('uInhoud').lastChild.style.marginTop = '14px';
+  }
+  const toonUur = aan => { id('uurblok').hidden = !aan; id('kUur').setAttribute('aria-pressed', aan); };
+  id('kUur').addEventListener('click', () => { ['bestblok', 'losblok'].forEach(x => { id(x).hidden = true; }); ['kBest', 'kLos'].forEach(x => id(x).setAttribute('aria-pressed', false)); toonUur(true); tekenUur(); });
+  ['kBest', 'kLos'].forEach(x => id(x).addEventListener('click', () => toonUur(false)));
+  setInterval(() => { if (!id('uurblok').hidden && !document.hidden) tekenUur(); }, 3000);
+})();
 </script>
 </body>
 </html>
