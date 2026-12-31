@@ -134,6 +134,19 @@ body{background:#fff;font-size:11pt;line-height:1.45;letter-spacing:0;word-spaci
 main{max-width:none;padding:0}section{border:0;padding:0;background:#fff}.rol{overflow:visible}
 .naast{display:flex;gap:28px;break-inside:avoid}.naast>*{flex:1}.naast>*+*{margin-top:0}.groot{margin:8px 0}.groot div{border:1px solid #999;background:#fff;padding:7px 10px}.groot b{font-size:16pt}h3{margin:13px 0 2px}p{margin:0 0 6px}table{font-size:10pt}th,td{padding:3px 6px}th{font-size:9pt}tr,.groot{break-inside:avoid}h3{break-after:avoid}
 }
+/* Tabblad Per uur */
+#t-uur h3{margin-top:18px}
+.uurkeus{display:flex;flex-wrap:wrap;gap:8px}
+.uurkeus button{background:var(--krt);color:var(--ink);border:1px solid var(--zacht);min-height:50px;padding:4px 12px;font-size:18px;letter-spacing:.02em;word-spacing:.06em;font-weight:600}
+.uurkeus button[aria-pressed=true]{background:var(--merk);border-color:var(--merk);color:#fff;font-weight:700}
+#t-uur .groot{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+#t-uur .groot b{font-size:36px;line-height:1.15}
+#t-uur .groot span{display:block;font-size:17px;line-height:1.4;letter-spacing:.01em;word-spacing:.04em}
+#uTabel th{font-size:15px;line-height:1.25;letter-spacing:0}
+#uTabel td{font-size:20px}#uTabel td:first-child{font-size:18px;font-weight:600}
+#uTabel tr.kies td{background:var(--pap)}
+@media(max-width:560px){#uTabel :is(th,td){letter-spacing:0;word-spacing:0;padding-inline:2px}#uTabel :is(th,td):first-child{padding-left:0}#uTabel th{font-size:14px}#uTabel td{font-size:19px}#uTabel td:first-child{font-size:17px}}
+#uTabel .nu{display:inline-block;background:var(--groen);color:#fff;border-radius:6px;padding:0 7px;font-size:15px}
 </style>
 </head>
 <body>
@@ -146,6 +159,7 @@ main{max-width:none;padding:0}section{border:0;padding:0;background:#fff}.rol{ov
 <nav id="menu"></nav>
 <section id="t-overzicht"><h2>Afrekening oliebollenactie</h2><p class="zacht" id="gemaakt"></p><div id="rapport"></div><label class="vink nietdruk" id="bonvink" style="margin-top:22px" hidden><input type="checkbox" id="metbon" checked> Foto's van bonnetjes meeprinten</label>
 <button type="button" id="druk" class="nietdruk" style="width:100%;margin-top:22px">Uitdraaien of opslaan als PDF</button><div id="bijlagen"></div></section>
+<section id="t-uur" hidden><h2>Ophalen per uur</h2><p class="zacht" id="uStand" role="status"></p><div id="uInhoud"></div></section>
 <section id="t-kas" hidden><h2>Kas</h2><p class="zacht">Vul vóór de start in hoeveel wisselgeld er in de kas zit. Tel aan het einde al het contante geld, ook dat van de bezorgers.</p>
 <form id="fKas"><label for="kStart">Startbedrag contant (€)</label><input id="kStart" inputmode="decimal" autocomplete="off"><label for="kEind">Geteld aan het einde (€)</label><input id="kEind" inputmode="decimal" autocomplete="off"><label for="kPin">Pin volgens Rabo (€)</label><input id="kPin" inputmode="decimal" autocomplete="off" aria-describedby="kPinUitleg"><p class="zacht" id="kPinUitleg" style="margin:6px 0 0">Alleen het totaal van de telefoon bij de oliebollen, zonder de bierverkoop. <a href="https://bankieren.rabobank.nl/smartpay/self-service/" target="_blank" rel="noopener noreferrer">Open het Rabo-dashboard</a></p><button>Opslaan</button></form><div id="kasstand"></div></section>
 <section id="t-kosten" hidden><h2>Kosten</h2><form id="fKosten"><p style="font-weight:600;margin:0 0 5px">Bonnetje (mag leeg)</p><div id="nieuwbon"></div><div class="knoppen" style="margin-top:0"><button type="button" class="stil" id="cFoto">Foto maken</button><button type="button" class="stil" id="cBestand">Bestand kiezen</button></div><div id="bonlees" role="status"></div>
@@ -185,7 +199,7 @@ const FOUTELINK = 'Deze link klopt niet. Vul hier geen code in en vraag de organ
 const id = x => document.getElementById(x);
 const el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined && x !== null) e.textContent = x; return e; };
 const euro = n => (n < 0 ? '−\u00a0€\u00a0' : '€\u00a0') + Math.abs(n).toLocaleString('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const TABS = [['overzicht', 'Overzicht'], ['kas', 'Kas'], ['kosten', 'Kosten'], ['papier', 'Papieren bestelling'], ['voorraad', 'Voorraad'], ['log', 'Logboek'], ['links', 'Links']];
+const TABS = [['overzicht', 'Overzicht'], ['uur', 'Per uur'], ['kas', 'Kas'], ['kosten', 'Kosten'], ['papier', 'Papieren bestelling'], ['voorraad', 'Voorraad'], ['log', 'Logboek'], ['links', 'Links']];
 let pas = '', naam = '', o = null, bezig = false, ids = {};
 try { pas = localStorage.getItem('bpas') || ''; naam = localStorage.getItem('bnaam') || ''; } catch (e) {}
 async function api(opdracht) {
@@ -271,6 +285,48 @@ function teken() {
     tr.append(el('td', '', p.naam), zak ? veld('vA', p.voorraad, 'Gebakken') : el('td', '', '–'), veld('vP', p.prijs, 'Prijs'), el('td', vrij < 0 ? 'rood' : '', vrij === null ? '–' : invoer(vrij))); return tr;
   }));
   papierSom();
+}
+// ---- ophalen per uur ----
+// Leest alleen, met dezelfde lijst als de verkooppagina. Bewaart geen namen, alleen aantallen per tijd.
+const UPROD = [['oliebollen', 'Oliebollen', 'Olie-|bollen', 1], ['krentenbollen', 'Krentenbollen', 'Krenten-|bollen', 1], ['beignets', 'Appelbeignets', 'Appel-|beignets', 0], ['pinneke', 'Pinnekes', 'Pinne-|kes', 0]];
+const UREN = ['10', '11', '12', '13', '14', '15'].map(u => u + ':00 - ' + (Number(u) + 1) + ':00'), UGEEN = 'Geen tijd gekozen';
+let uur = null, uTijd = '', uProd = '', uBezig = false;
+function telUren(rijen) {
+  const per = {}, vak = t => per[t] = per[t] || { tijd: t, n: 0, alles: {}, open: {} };
+  UREN.forEach(vak);
+  rijen.forEach(r => { const v = vak(r.tijd || UGEEN); v.n++; UPROD.forEach(([k]) => { const a = Number(r[k]) || 0; v.alles[k] = (v.alles[k] || 0) + a; if (!r.op) v.open[k] = (v.open[k] || 0) + a; }); });
+  return Object.values(per).sort((a, b) => (a.tijd === UGEEN) - (b.tijd === UGEEN) || a.tijd.localeCompare(b.tijd));
+}
+function tekenUur() {
+  const kortTijd = t => t.replace(/:00/g, ''), best = n => n + (n === 1 ? ' bestelling' : ' bestellingen');
+  if (uTijd && !uur.some(v => v.tijd === uTijd)) uTijd = '';
+  const dag = { tijd: 'Hele dag', n: 0, alles: {}, open: {} };
+  uur.forEach(v => { dag.n += v.n; UPROD.forEach(([k]) => { ['alles', 'open'].forEach(w => { dag[w][k] = (dag[w][k] || 0) + (v[w][k] || 0); }); }); });
+  const keus = (lijst, nu, kies) => { const d = el('div', 'uurkeus'); lijst.forEach(([w, t], i) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', w === nu); b.onclick = () => { const plek = [...id('uInhoud').querySelectorAll('.uurkeus')].indexOf(d); kies(w); tekenUur(); id('uInhoud').querySelectorAll('.uurkeus')[plek].children[i].focus({ preventScroll: true }); }; d.append(b); }); return d; };
+  const zie = UPROD.filter(([k]) => !uProd || k === uProd), v = uTijd ? uur.find(x => x.tijd === uTijd) : dag;
+  const g = el('div', 'groot');
+  zie.forEach(([k, naam, , zak]) => { const a = v.alles[k] || 0, d = el('div'); d.append(el('span', '', naam), el('b', '', a), el('span', '', zak ? (a === 1 ? 'zak' : 'zakken') + ' (' + a * 4 + ' stuks)' : 'stuks'), el('span', 'zacht', 'Nog op te halen: ' + (v.open[k] || 0))); g.append(d); });
+  const t = el('table'), th = el('thead'), tb = el('tbody'), h = el('tr'), nu = new Date();
+  t.id = 'uTabel'; h.append(el('th', '', 'Tijd'));
+  zie.forEach(([, , kop, zak]) => { const c = el('th'); kop.split('|').concat(zak ? 'zakken' : 'stuks').forEach((x, i) => { if (i) c.append(el('br')); c.append(x); }); h.append(c); });
+  uur.concat(dag).forEach(x => {
+    const tr = el('tr', x === dag ? 'som' : x.tijd === uTijd ? 'kies' : ''), c = el('td', x.tijd === UGEEN ? 'rood' : '', kortTijd(x.tijd));
+    if (nu.getMonth() === 11 && nu.getDate() === 31 && x.tijd.startsWith(nu.getHours() + ':')) c.append(' ', el('span', 'nu', 'Nu'));
+    tr.append(c, ...zie.map(([k]) => el('td', '', x.alles[k] || 0))); tb.append(tr);
+  });
+  th.append(h); t.append(th, tb);
+  id('uInhoud').replaceChildren(el('h3', '', 'Tijd'), keus([['', 'Hele dag'], ...uur.map(x => [x.tijd, kortTijd(x.tijd)])], uTijd, w => { uTijd = w; }),
+    el('h3', '', 'Product'), keus([['', 'Alles'], ...UPROD.map(([k, n]) => [k, n])], uProd, w => { uProd = w; }),
+    el('h3', '', v.tijd + ': ' + best(v.n)), g, el('h3', '', 'Alle uren'), t, el('p', 'zacht', 'De tabel telt alle bestellingen om op te halen, ook als ze al zijn opgehaald. Bezorgen en losse verkoop tellen niet mee.'));
+  id('uInhoud').lastChild.style.marginTop = '14px';
+}
+// Een fout blijft binnen dit tabblad en meldt nooit iemand af.
+async function laadUur() {
+  if (uBezig || !pas) return;
+  uBezig = true; const metPas = pas, s = id('uStand'); if (!uur) s.textContent = 'Laden…';
+  try { const l = await api({ a: 'verkooplijst' }); if (metPas === pas) { uur = telUren(l.rijen); tekenUur(); s.className = 'zacht'; s.textContent = 'Bijgewerkt om ' + new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); } }
+  catch (e) { if (metPas === pas) { s.className = 'rood'; s.textContent = 'Verversen lukt niet. ' + e.message + (uur ? ' De aantallen hieronder kunnen verouderd zijn.' : ''); } }
+  uBezig = false;
 }
 // ---- notities en bonnetjes ----
 const bonnen = k => k.bonnen || [];
@@ -509,7 +565,7 @@ function papierSom() {
 }
 function papierVelden() { const b = id('pLev').value === 'Bezorgen'; id('pAdresblok').hidden = !b; id('pTijdblok').hidden = b; id('pAdres').required = id('pPlaats').required = b; }
 if (/^[\w-]{40,120}$/.test(sleutel)) {
-  TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); if (k === 'links') laadLinks(); else if (k === 'log') laadLog(); else laad(true); }; id('menu').append(b); });
+  TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.t = k; b.onclick = () => { kiesTab(k); if (k === 'links') laadLinks(); else if (k === 'log') laadLog(); else if (k === 'uur') laadUur(); else laad(true); }; id('menu').append(b); });
   kiesTab('overzicht');
   ['10', '11', '12', '13', '14', '15'].forEach(u => { const t = u + ':00 - ' + (Number(u) + 1) + ':00', p = el('option', '', t); p.value = t; id('pTijd').append(p); });
   ['Zakken oliebollen', 'Zakken krentenbollen', 'Appelbeignets', 'Pinneke'].forEach((t, i) => { const d = el('div'), l = el('label', '', t), n = el('input'); n.id = 'pN' + i; l.htmlFor = n.id; n.type = 'number'; n.min = 0; n.max = 200; n.step = 1; n.inputMode = 'numeric'; n.placeholder = '0'; n.oninput = papierSom; d.append(l, n); id('pAantal').append(d); });
@@ -555,8 +611,8 @@ if (/^[\w-]{40,120}$/.test(sleutel)) {
   id('pFoto').onclick = () => kiesBon(STROOK, true); id('pBestand').onclick = () => kiesBon(STROOK, false);
   id('bonFoto').onchange = id('bonBestand').onchange = bonGekozen;
   id('gWie').onchange = id('gZoek').oninput = tekenLog;
-  id('ververs').onclick = () => { laad(); if (!id('t-log').hidden) laadLog(); }; id('uit').onclick = () => vraagCode();
-  setInterval(() => { if (!document.hidden && pas && !bezig) { laad(true); if (!id('t-log').hidden) laadLog(true); } }, 60000);
+  id('ververs').onclick = () => { laad(); if (!id('t-log').hidden) laadLog(); if (!id('t-uur').hidden) laadUur(); }; id('uit').onclick = () => vraagCode();
+  setInterval(() => { if (!document.hidden && pas && !bezig) { laad(true); if (!id('t-log').hidden) laadLog(true); if (!id('t-uur').hidden) laadUur(); } }, 60000);
   if (pas) laad(); else vraagCode();
 } else id('stand').textContent = 'Deze link is niet compleet.';
 addEventListener('beforeunload', e => { if (nieuweBonnen.length || Object.keys(wachtBon).length) e.preventDefault(); }); // nog niet opgeslagen foto's
